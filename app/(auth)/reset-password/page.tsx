@@ -3,12 +3,20 @@
 import { useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2, CheckCircle, Link2Off } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
+import {
+  AuthShell,
+  AuthItem,
+  AuthStatusIcon,
+  authInputClass,
+  authButtonClass,
+  authArrowClass,
+} from '@/components/auth/auth-shell'
 
 function ResetPasswordForm() {
   const [isLoading, setIsLoading] = useState(false)
@@ -63,47 +71,74 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div className="text-center">
-        <h1 className="text-2xl font-bold">Invalid Link</h1>
-        <p className="mt-2 text-muted-foreground">
-          This password reset link is invalid or has expired.
-        </p>
-        <Button className="mt-6" asChild>
-          <Link href="/forgot-password">Request New Link</Link>
-        </Button>
-      </div>
+      <>
+        <AuthItem>
+          <AuthStatusIcon tone="neutral">
+            <Link2Off className="h-6 w-6" />
+          </AuthStatusIcon>
+        </AuthItem>
+        <AuthItem>
+          <h1 className="font-display text-3xl font-medium tracking-tight">Invalid Link</h1>
+        </AuthItem>
+        <AuthItem>
+          <p className="mt-2 text-sm text-muted-foreground">
+            This password reset link is invalid or has expired.
+          </p>
+        </AuthItem>
+        <AuthItem>
+          <Button asChild className={`${authButtonClass} mt-8 w-full`}>
+            <Link href="/forgot-password">
+              Request New Link
+              <ArrowRight className={`ml-2 ${authArrowClass}`} />
+            </Link>
+          </Button>
+        </AuthItem>
+      </>
     )
   }
 
   if (isSuccess) {
     return (
-      <div className="text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
-          <CheckCircle className="h-8 w-8" />
-        </div>
-        <h1 className="text-2xl font-bold">Password Reset!</h1>
-        <p className="mt-2 text-muted-foreground">
-          Your password has been reset successfully.
-        </p>
-        <Button className="mt-6" asChild>
-          <Link href="/login">Sign In</Link>
-        </Button>
-      </div>
+      <>
+        <AuthItem>
+          <AuthStatusIcon>
+            <CheckCircle className="h-6 w-6" />
+          </AuthStatusIcon>
+        </AuthItem>
+        <AuthItem>
+          <h1 className="font-display text-3xl font-medium tracking-tight">Password Reset!</h1>
+        </AuthItem>
+        <AuthItem>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your password has been reset successfully.
+          </p>
+        </AuthItem>
+        <AuthItem>
+          <Button asChild className={`${authButtonClass} mt-8 w-full`}>
+            <Link href="/login">
+              Sign In
+              <ArrowRight className={`ml-2 ${authArrowClass}`} />
+            </Link>
+          </Button>
+        </AuthItem>
+      </>
     )
   }
 
   return (
     <>
-      <div className="text-center">
-        <h1 className="text-2xl font-bold">Reset your password</h1>
-        <p className="mt-2 text-muted-foreground">
+      <AuthItem>
+        <h1 className="font-display text-3xl font-medium tracking-tight">Reset your password</h1>
+      </AuthItem>
+      <AuthItem>
+        <p className="mt-2 text-sm text-muted-foreground">
           Enter your new password below
         </p>
-      </div>
+      </AuthItem>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="password">New password</Label>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <AuthItem className="space-y-1.5">
+          <Label htmlFor="password" className="text-sm font-medium">New password</Label>
           <Input
             id="password"
             name="password"
@@ -112,11 +147,12 @@ function ResetPasswordForm() {
             required
             minLength={8}
             autoComplete="new-password"
+            className={authInputClass}
           />
-        </div>
+        </AuthItem>
 
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm new password</Label>
+        <AuthItem className="space-y-1.5">
+          <Label htmlFor="confirmPassword" className="text-sm font-medium">Confirm new password</Label>
           <Input
             id="confirmPassword"
             name="confirmPassword"
@@ -125,37 +161,56 @@ function ResetPasswordForm() {
             required
             minLength={8}
             autoComplete="new-password"
+            className={authInputClass}
           />
-        </div>
+        </AuthItem>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Resetting...
-            </>
-          ) : (
-            'Reset Password'
-          )}
-        </Button>
+        <AuthItem>
+          <Button type="submit" className={`${authButtonClass} w-full`} disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Resetting...
+              </>
+            ) : (
+              <>
+                Reset Password
+                <ArrowRight className={`ml-2 ${authArrowClass}`} />
+              </>
+            )}
+          </Button>
+        </AuthItem>
       </form>
 
-      <div className="text-center">
-        <Link
-          href="/login"
-          className="inline-flex items-center text-sm text-muted-foreground hover:text-primary"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to login
-        </Link>
-      </div>
+      <AuthItem>
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          <Link
+            href="/login"
+            className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to login
+          </Link>
+        </p>
+      </AuthItem>
     </>
   )
 }
 
 export default function ResetPasswordPage() {
   return (
-    <div className="mx-auto w-full max-w-md space-y-6 px-4">
+    <AuthShell
+      eyebrow="Account help"
+      headline="A fresh start for your account."
+      description="Choose a new password and you'll be back to your projects, invoices and support in a moment."
+      mobileHeadline="Choose a new password."
+      photo="student"
+      topRight={
+        <Link href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft className="mr-1 inline h-3.5 w-3.5" /> Back to sign in
+        </Link>
+      }
+    >
       <Suspense
         fallback={
           <div className="flex justify-center">
@@ -165,6 +220,6 @@ export default function ResetPasswordPage() {
       >
         <ResetPasswordForm />
       </Suspense>
-    </div>
+    </AuthShell>
   )
 }

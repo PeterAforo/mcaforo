@@ -83,15 +83,15 @@ export function Footer() {
       {/* Animated Gradient Orbs - no solid background, inherits from wrapper */}
       <div 
         ref={orb1Ref}
-        className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-mcaforo-orange/10 rounded-full blur-[120px]" 
+        className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-white/[0.06] rounded-full blur-[120px]" 
       />
       <div 
         ref={orb2Ref}
-        className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-mcaforo-orange/5 rounded-full blur-[100px]" 
+        className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-[#0066FF]/5 rounded-full blur-[100px]" 
       />
       <div 
         ref={orb3Ref}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-mcaforo-gray/10 rounded-full blur-[80px]" 
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-white/[0.06] rounded-full blur-[80px]" 
       />
 
       <div className="container relative z-10 py-16 md:py-20">
@@ -105,7 +105,7 @@ export function Footer() {
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className="text-sm text-neutral-400 hover:text-mcaforo-orange transition-colors"
+                    className="text-sm text-neutral-400 hover:text-white/40 transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -122,7 +122,7 @@ export function Footer() {
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className="text-sm text-neutral-400 hover:text-mcaforo-orange transition-colors"
+                    className="text-sm text-neutral-400 hover:text-white/40 transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -139,7 +139,7 @@ export function Footer() {
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className="text-sm text-neutral-400 hover:text-mcaforo-orange transition-colors"
+                    className="text-sm text-neutral-400 hover:text-white/40 transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -156,7 +156,7 @@ export function Footer() {
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className="text-sm text-neutral-400 hover:text-mcaforo-orange transition-colors"
+                    className="text-sm text-neutral-400 hover:text-white/40 transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -172,23 +172,23 @@ export function Footer() {
               <li>
                 <a 
                   href="mailto:hello@mcaforo.com" 
-                  className="flex items-center gap-2 hover:text-mcaforo-orange transition-colors"
+                  className="flex items-center gap-2 hover:text-white/40 transition-colors"
                 >
-                  <Mail className="h-4 w-4 text-mcaforo-orange" />
+                  <Mail className="h-4 w-4 text-white/40" />
                   hello@mcaforo.com
                 </a>
               </li>
               <li>
                 <a 
                   href="tel:+233249116439" 
-                  className="flex items-center gap-2 hover:text-mcaforo-orange transition-colors"
+                  className="flex items-center gap-2 hover:text-white/40 transition-colors"
                 >
-                  <Phone className="h-4 w-4 text-mcaforo-orange" />
+                  <Phone className="h-4 w-4 text-white/40" />
                   +233 24 911 6439
                 </a>
               </li>
               <li className="flex items-start gap-2">
-                <MapPin className="h-4 w-4 text-mcaforo-orange flex-shrink-0 mt-0.5" />
+                <MapPin className="h-4 w-4 text-white/40 flex-shrink-0 mt-0.5" />
                 <span>D75, Salamander Close, Lashibi, Tema-Ghana</span>
               </li>
             </ul>
@@ -209,7 +209,7 @@ export function Footer() {
                 <a
                   key={social.name}
                   href={social.href}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/5 text-neutral-400 hover:bg-mcaforo-orange hover:text-white transition-all duration-300"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/5 text-neutral-400 hover:bg-[#0066FF] hover:text-white transition-all duration-300"
                   aria-label={social.name}
                 >
                   <social.icon className="h-4 w-4" />

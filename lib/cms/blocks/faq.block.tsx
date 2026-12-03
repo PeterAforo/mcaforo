@@ -19,12 +19,12 @@ export type FaqData = z.infer<typeof FaqSchema>
 
 function FaqRender({ data }: { data: FaqData }) {
   return (
-    <section className="py-24 bg-slate-50">
+    <section className="py-24 bg-white/[0.03]">
       <div className="container">
         {(data.eyebrow || data.heading) && (
           <div className="mx-auto max-w-2xl text-center mb-12">
             {data.eyebrow && (
-              <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
+              <div className="inline-block px-4 py-2 bg-[#58585B]/10 text-[#58585B] rounded-full text-sm font-medium mb-4">
                 {data.eyebrow}
               </div>
             )}
@@ -43,7 +43,7 @@ function FaqRender({ data }: { data: FaqData }) {
             >
               <summary className="flex cursor-pointer list-none items-center justify-between p-5 font-semibold">
                 <span>{item.question}</span>
-                <span className="ml-4 text-mcaforo-orange transition-transform group-open:rotate-45">
+                <span className="ml-4 text-[#58585B] transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>

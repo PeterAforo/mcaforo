@@ -16,7 +16,6 @@ import {
   LogOut,
   Menu,
   X,
-  Bell,
   ChevronDown,
   Package,
   Layout,
@@ -33,6 +32,10 @@ import {
   BarChart3,
   Handshake,
   FolderOpen,
+  Mail,
+  Search,
+  ExternalLink,
+  KeyRound,
 } from 'lucide-react'
 
 import { CommandPalette } from '@/components/admin/CommandPalette'
@@ -42,6 +45,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -64,39 +68,34 @@ interface NavItem {
 interface NavGroup {
   id: string
   label: string
-  icon: React.ComponentType<{ className?: string }>
   items: NavItem[]
+  /** Long groups collapse so the sidebar stays calm. */
+  collapsible?: boolean
 }
-
-// Top-level items (no group) — reserved for the dashboard only
-const topLevelItems: NavItem[] = [
-  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-]
 
 const navGroups: NavGroup[] = [
   {
-    id: 'clients',
-    label: 'Clients',
-    icon: Users,
+    id: 'overview',
+    label: 'Overview',
     items: [
-      { href: '/admin/companies', label: 'Companies', icon: Building2 },
-      { href: '/admin/users', label: 'Users', icon: Users },
+      { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/admin/leads', label: 'Leads', icon: Mail },
     ],
   },
   {
-    id: 'operations',
-    label: 'Operations',
-    icon: FolderKanban,
+    id: 'clients',
+    label: 'Clients & work',
     items: [
+      { href: '/admin/companies', label: 'Companies', icon: Building2 },
+      { href: '/admin/users', label: 'Users', icon: Users },
       { href: '/admin/projects', label: 'Projects', icon: FolderKanban },
-      { href: '/admin/tickets', label: 'Tickets', icon: Ticket },
-      { href: '/admin/services', label: 'Services (offered)', icon: Package },
+      { href: '/admin/tickets', label: 'Support tickets', icon: Ticket },
+      { href: '/admin/services', label: 'Service plans', icon: Package },
     ],
   },
   {
     id: 'billing',
     label: 'Billing',
-    icon: CreditCard,
     items: [
       { href: '/admin/invoices', label: 'Invoices', icon: FileText },
       { href: '/admin/invoices/recurring', label: 'Recurring', icon: Repeat },
@@ -104,24 +103,24 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    id: 'content',
-    label: 'Content',
-    icon: Layout,
+    id: 'website',
+    label: 'Website',
     items: [
       { href: '/admin/cms', label: 'Pages', icon: Layout },
       { href: '/admin/blog', label: 'Blog', icon: Newspaper },
-      { href: '/admin/media', label: 'Media', icon: ImageIcon },
+      { href: '/admin/media', label: 'Media library', icon: ImageIcon },
+      { href: '/admin/menus', label: 'Menus', icon: ListOrdered },
     ],
   },
   {
     id: 'marketing',
-    label: 'Marketing',
-    icon: Briefcase,
+    label: 'Site content',
+    collapsible: true,
     items: [
       { href: '/admin/content/services', label: 'Services', icon: Package },
       { href: '/admin/content/products', label: 'Products', icon: FolderOpen },
       { href: '/admin/content/portfolio', label: 'Portfolio', icon: Briefcase },
-      { href: '/admin/content/case-studies', label: 'Case Studies', icon: FileText },
+      { href: '/admin/content/case-studies', label: 'Case studies', icon: FileText },
       { href: '/admin/content/team', label: 'Team', icon: Users2 },
       { href: '/admin/content/testimonials', label: 'Testimonials', icon: MessageSquareQuote },
       { href: '/admin/content/faqs', label: 'FAQs', icon: HelpCircle },
@@ -129,30 +128,41 @@ const navGroups: NavGroup[] = [
       { href: '/admin/content/process-steps', label: 'Process', icon: ListOrdered },
       { href: '/admin/content/stats', label: 'Stats', icon: BarChart3 },
       { href: '/admin/content/partners', label: 'Partners', icon: Handshake },
-    ],
-  },
-  {
-    id: 'structure',
-    label: 'Structure',
-    icon: ListOrdered,
-    items: [
-      { href: '/admin/menus', label: 'Menus', icon: ListOrdered },
-      { href: '/admin/redirects', label: 'Redirects', icon: Repeat },
+      { href: '/admin/careers', label: 'Job listings', icon: Briefcase },
     ],
   },
   {
     id: 'settings',
     label: 'Settings',
-    icon: Settings,
+    collapsible: true,
     items: [
-      { href: '/admin/settings/site', label: 'Site Settings', icon: Settings },
-      { href: '/admin/settings/api-keys', label: 'API Keys', icon: Plug },
+      { href: '/admin/settings/site', label: 'Site settings', icon: Settings },
+      { href: '/admin/redirects', label: 'Redirects', icon: Repeat },
+      { href: '/admin/settings/api-keys', label: 'API keys', icon: KeyRound },
       { href: '/admin/integrations', label: 'Integrations', icon: Plug },
     ],
   },
 ]
 
 const ADMIN_ROLES = ['ADMIN', 'SUPPORT', 'PM', 'FINANCE', 'CONTENT_EDITOR']
+
+const allItems = navGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.label })))
+
+function matchesPath(pathname: string, href: string) {
+  if (href === '/admin') return pathname === '/admin'
+  return pathname === href || pathname.startsWith(href + '/')
+}
+
+/** The most specific nav item for the current path (e.g. Recurring over Invoices). */
+function activeItemFor(pathname: string) {
+  return allItems
+    .filter((it) => matchesPath(pathname, it.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]
+}
+
+function openCommandPalette() {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+}
 
 export default function AdminLayout({
   children,
@@ -164,29 +174,24 @@ export default function AdminLayout({
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
-  // Auto-open the group containing the active path; accordion-style (only one)
-  const initialOpenGroup = navGroups.find((g) =>
-    g.items.some((it) => pathname === it.href || pathname.startsWith(it.href + '/'))
-  )?.id ?? null
-  const [openGroup, setOpenGroup] = useState<string | null>(initialOpenGroup)
+  const activeItem = activeItemFor(pathname)
 
-  // Re-sync the open group on route change (when user navigates via Cmd+K etc.)
+  // Keep the group that holds the current page open, e.g. after Ctrl+K navigation.
   useEffect(() => {
-    const match = navGroups.find((g) =>
-      g.items.some((it) => pathname === it.href || pathname.startsWith(it.href + '/'))
+    const match = navGroups.find(
+      (g) => g.collapsible && g.items.some((it) => matchesPath(pathname, it.href))
     )
-    if (match) setOpenGroup(match.id)
+    if (match) setOpenGroups((cur) => ({ ...cur, [match.id]: true }))
   }, [pathname])
 
-  function toggleGroup(id: string) {
-    setOpenGroup((cur) => (cur === id ? null : id))
-  }
-
-  function isItemActive(href: string): boolean {
-    if (href === '/admin') return pathname === '/admin'
-    return pathname === href || pathname.startsWith(href + '/')
-  }
+  // Apply the admin palette to <html> so portalled dialogs and menus match.
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('theme-admin')
+    return () => root.classList.remove('theme-admin')
+  }, [])
 
   useEffect(() => {
     async function checkAuth() {
@@ -197,17 +202,16 @@ export default function AdminLayout({
           return
         }
         const data = await res.json()
-        
-        // Check if user has admin role
-        const hasAdminRole = data.user.roles?.some((role: string) => 
+
+        const hasAdminRole = data.user.roles?.some((role: string) =>
           ADMIN_ROLES.includes(role)
         )
-        
+
         if (!hasAdminRole) {
           router.push('/portal')
           return
         }
-        
+
         setUser(data.user)
       } catch (error) {
         router.push('/login')
@@ -225,8 +229,11 @@ export default function AdminLayout({
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="theme-admin flex min-h-dvh items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-gold" />
+          <p className="text-sm text-muted-foreground">Loading your workspace…</p>
+        </div>
       </div>
     )
   }
@@ -235,13 +242,16 @@ export default function AdminLayout({
     return null
   }
 
+  const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
+
   return (
-    <div className="min-h-dvh bg-slate-50">
+    <div className="theme-admin min-h-dvh bg-background text-foreground">
       <CommandPalette />
+
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-ink/40 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -249,93 +259,85 @@ export default function AdminLayout({
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform bg-slate-900 text-white transition-transform duration-200 lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col bg-[#0F1522] text-[#E9E5DC] transition-transform duration-200 lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex h-16 items-center justify-between px-6 border-b border-slate-700">
-          <Link href="/admin" className="flex items-center gap-2">
-            <Image 
-              src="/logo.png" 
-              alt="McAforo" 
-              width={36} 
-              height={36}
-              className="rounded-full"
-            />
-            <span className="font-semibold text-lg">McAforo Admin</span>
+        <div className="flex h-16 shrink-0 items-center justify-between px-5">
+          <Link href="/admin" className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FBF9F5]">
+              <Image src="/logo.png" alt="McAforo" width={22} height={22} className="rounded-sm" />
+            </span>
+            <span className="leading-tight">
+              <span className="block font-display text-[17px] font-medium tracking-tight text-[#FBF9F5]">
+                McAforo
+              </span>
+              <span className="block text-[10.5px] uppercase tracking-[0.16em] text-[#C99A3B]">
+                Admin
+              </span>
+            </span>
           </Link>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden text-white hover:bg-slate-800"
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white lg:hidden"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="h-5 w-5" />
-          </Button>
+          </button>
         </div>
 
-        <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-4rem-5rem)]">
-          {topLevelItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                isItemActive(item.href)
-                  ? 'bg-primary text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              )}
-              onClick={() => setSidebarOpen(false)}
-            >
-              <item.icon className="h-5 w-5" />
-              {item.label}
-            </Link>
-          ))}
-
+        <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4 pt-2">
           {navGroups.map((group) => {
-            const isOpen = openGroup === group.id
-            const groupHasActive = group.items.some((it) => isItemActive(it.href))
+            const groupHasActive = group.items.some((it) => it.href === activeItem?.href)
+            const isOpen = !group.collapsible || openGroups[group.id] || groupHasActive
             return (
-              <div key={group.id}>
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(group.id)}
-                  className={cn(
-                    'w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                    groupHasActive
-                      ? 'text-white'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                  )}
-                >
-                  <span className="flex items-center gap-3">
-                    <group.icon className="h-5 w-5" />
+              <div key={group.id} className="mt-5 first:mt-1">
+                {group.collapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpenGroups((cur) => ({ ...cur, [group.id]: !isOpen }))}
+                    className="flex w-full items-center justify-between px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-white/40 hover:text-white/70"
+                  >
                     {group.label}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'h-4 w-4 transition-transform',
-                      isOpen ? 'rotate-0' : '-rotate-90'
-                    )}
-                  />
-                </button>
+                    <ChevronDown
+                      className={cn('h-3.5 w-3.5 transition-transform', !isOpen && '-rotate-90')}
+                    />
+                  </button>
+                ) : (
+                  <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-white/40">
+                    {group.label}
+                  </p>
+                )}
                 {isOpen && (
-                  <div className="ml-3 mt-1 space-y-0.5 border-l border-slate-700 pl-3">
-                    {group.items.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          'flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
-                          isItemActive(item.href)
-                            ? 'bg-primary text-white'
-                            : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                        )}
-                        onClick={() => setSidebarOpen(false)}
-                      >
-                        <item.icon className="h-4 w-4" />
-                        {item.label}
-                      </Link>
-                    ))}
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const active = item.href === activeItem?.href
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setSidebarOpen(false)}
+                          className={cn(
+                            'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors',
+                            active
+                              ? 'bg-white/[0.08] font-medium text-white'
+                              : 'text-white/60 hover:bg-white/[0.05] hover:text-white'
+                          )}
+                        >
+                          {active && (
+                            <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#C99A3B]" />
+                          )}
+                          <item.icon
+                            className={cn(
+                              'h-[18px] w-[18px] shrink-0',
+                              active ? 'text-[#C99A3B]' : 'text-white/40 group-hover:text-white/70'
+                            )}
+                          />
+                          {item.label}
+                        </Link>
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -343,73 +345,100 @@ export default function AdminLayout({
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-700">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium">
-              {user.firstName[0]}{user.lastName[0]}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {user.firstName} {user.lastName}
-              </p>
-              <p className="text-xs text-slate-400 truncate">{user.roles?.join(', ')}</p>
-            </div>
-          </div>
+        <div className="shrink-0 border-t border-white/[0.08] p-3">
+          <Link
+            href="/"
+            target="_blank"
+            className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] text-white/60 hover:bg-white/[0.05] hover:text-white"
+          >
+            View live website
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </aside>
 
-      {/* Main content */}
-      <div className="lg:pl-64">
-        {/* Top header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-white px-4 lg:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+      {/* Main column */}
+      <div className="lg:pl-[260px]">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
+          <div className="flex h-16 items-center gap-3 px-4 lg:px-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Open menu"
+              onClick={() => setSidebarOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
 
-          <div className="flex-1" />
+            <div className="min-w-0">
+              <p className="truncate text-xs text-muted-foreground">{activeItem?.group ?? 'Admin'}</p>
+              <p className="truncate text-sm font-medium text-foreground">
+                {activeItem?.label ?? 'Dashboard'}
+              </p>
+            </div>
 
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5" />
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-[10px] font-medium text-white flex items-center justify-center">
-              3
-            </span>
-          </Button>
+            <div className="flex-1" />
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="gap-2">
-                <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium">
-                  {user.firstName[0]}{user.lastName[0]}
-                </div>
-                <span className="hidden md:inline-block">
-                  {user.firstName} {user.lastName}
-                </span>
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem asChild>
-                <Link href="/admin/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-red-600">
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Search"
+              className="flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-input bg-card px-0 text-sm text-muted-foreground shadow-sm transition-colors hover:border-gold/50 sm:w-full sm:max-w-[280px] sm:justify-start sm:px-3"
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              <span className="hidden flex-1 text-left sm:block">Search…</span>
+              <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium sm:inline-block">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors hover:bg-muted"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[13px] font-medium text-primary-foreground">
+                    {initials}
+                  </span>
+                  <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="font-normal">
+                  <p className="text-sm font-medium text-foreground">
+                    {user.firstName} {user.lastName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/settings/site">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Site settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/" target="_blank">
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    View website
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
 
-        {/* Page content */}
-        <main className="p-4 lg:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   )

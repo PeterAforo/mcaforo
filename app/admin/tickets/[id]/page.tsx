@@ -48,18 +48,18 @@ interface StaffUser {
 }
 
 const statusColors: Record<string, string> = {
-  OPEN: 'bg-green-100 text-green-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  WAITING_ON_CLIENT: 'bg-purple-100 text-purple-800',
-  RESOLVED: 'bg-blue-100 text-blue-800',
-  CLOSED: 'bg-gray-100 text-gray-800',
+  OPEN: 'bg-gold/10 text-gold',
+  IN_PROGRESS: 'bg-violet-50 text-violet-700',
+  WAITING_ON_CLIENT: 'bg-amber-50 text-amber-700',
+  RESOLVED: 'bg-emerald-50 text-emerald-700',
+  CLOSED: 'bg-muted text-muted-foreground',
 }
 
 const priorityColors: Record<string, string> = {
-  LOW: 'bg-gray-100 text-gray-800',
-  MEDIUM: 'bg-blue-100 text-blue-800',
-  HIGH: 'bg-orange-100 text-orange-800',
-  URGENT: 'bg-red-100 text-red-800',
+  LOW: 'bg-muted text-muted-foreground',
+  MEDIUM: 'bg-gold/10 text-gold',
+  HIGH: 'bg-amber-50 text-amber-700',
+  URGENT: 'bg-rose-50 text-rose-700',
 }
 
 export default function TicketDetailPage() {
@@ -228,10 +228,10 @@ export default function TicketDetailPage() {
           {/* Messages */}
           <div className="space-y-4">
             {ticket.messages.map((message) => (
-              <Card key={message.id} className={message.isInternal ? 'border-yellow-200 bg-yellow-50' : ''}>
+              <Card key={message.id} className={message.isInternal ? 'border-amber-200 bg-amber-50' : ''}>
                 <CardContent className="pt-4">
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium">
+                    <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
                       {message.user.firstName[0]}{message.user.lastName[0]}
                     </div>
                     <div className="flex-1">
@@ -240,7 +240,7 @@ export default function TicketDetailPage() {
                           {message.user.firstName} {message.user.lastName}
                         </span>
                         {message.isInternal && (
-                          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                          <Badge variant="outline" className="text-amber-700 border-amber-300">
                             Internal Note
                           </Badge>
                         )}

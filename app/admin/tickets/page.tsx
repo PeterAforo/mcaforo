@@ -37,18 +37,18 @@ interface TicketItem {
 }
 
 const statusColors: Record<string, string> = {
-  OPEN: 'bg-green-100 text-green-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  WAITING_ON_CLIENT: 'bg-purple-100 text-purple-800',
-  RESOLVED: 'bg-blue-100 text-blue-800',
-  CLOSED: 'bg-gray-100 text-gray-800',
+  OPEN: 'bg-gold/10 text-gold',
+  IN_PROGRESS: 'bg-violet-50 text-violet-700',
+  WAITING_ON_CLIENT: 'bg-amber-50 text-amber-700',
+  RESOLVED: 'bg-emerald-50 text-emerald-700',
+  CLOSED: 'bg-muted text-muted-foreground',
 }
 
 const priorityColors: Record<string, string> = {
-  LOW: 'bg-gray-100 text-gray-800',
-  MEDIUM: 'bg-blue-100 text-blue-800',
-  HIGH: 'bg-orange-100 text-orange-800',
-  URGENT: 'bg-red-100 text-red-800',
+  LOW: 'bg-muted text-muted-foreground',
+  MEDIUM: 'bg-gold/10 text-gold',
+  HIGH: 'bg-amber-50 text-amber-700',
+  URGENT: 'bg-rose-50 text-rose-700',
 }
 
 export default function AdminTicketsPage() {

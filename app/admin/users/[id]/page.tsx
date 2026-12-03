@@ -51,9 +51,9 @@ interface User {
 const ALL_ROLES = ['CLIENT_USER', 'CLIENT_ADMIN', 'SUPPORT', 'PM', 'FINANCE', 'ADMIN']
 
 const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800',
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  SUSPENDED: 'bg-red-100 text-red-800',
+  ACTIVE: 'bg-emerald-50 text-emerald-700',
+  PENDING: 'bg-amber-50 text-amber-700',
+  SUSPENDED: 'bg-red-500/10 text-red-600',
 }
 
 export default function UserDetailPage() {
@@ -182,7 +182,7 @@ export default function UserDetailPage() {
           </Link>
         </Button>
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center text-lg font-medium">
+          <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg font-medium">
             {user.firstName[0]}{user.lastName[0]}
           </div>
           <div>
@@ -205,7 +205,7 @@ export default function UserDetailPage() {
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <span>{user.email}</span>
                   {user.emailVerified && (
-                    <Badge variant="outline" className="text-green-600 border-green-600">
+                    <Badge variant="outline" className="text-foreground border-border">
                       Verified
                     </Badge>
                   )}

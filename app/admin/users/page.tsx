@@ -29,9 +29,9 @@ interface User {
 }
 
 const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800',
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  SUSPENDED: 'bg-red-100 text-red-800',
+  ACTIVE: 'bg-emerald-50 text-emerald-700',
+  PENDING: 'bg-amber-50 text-amber-700',
+  SUSPENDED: 'bg-red-500/10 text-red-600',
 }
 
 export default function AdminUsersPage() {
@@ -122,7 +122,7 @@ export default function AdminUsersPage() {
                   <TableRow key={user.id} className="cursor-pointer hover:bg-muted/50" onClick={() => window.location.href = `/admin/users/${user.id}`}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium">
+                        <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
                           {user.firstName[0]}{user.lastName[0]}
                         </div>
                         <div>
@@ -135,7 +135,7 @@ export default function AdminUsersPage() {
                         <Mail className="h-4 w-4 text-muted-foreground" />
                         {user.email}
                         {user.emailVerified && (
-                          <Badge variant="outline" className="text-green-600 border-green-600">
+                          <Badge variant="outline" className="text-foreground border-border">
                             Verified
                           </Badge>
                         )}

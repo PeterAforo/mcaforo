@@ -176,7 +176,7 @@ export function PublishControls({
         {isScheduled && (
           <Button
             variant="ghost"
-            className="w-full justify-start text-red-600"
+            className="w-full justify-start text-muted-foreground"
             onClick={() => call({ action: 'cancel-schedule' }, 'Schedule cancelled')}
             disabled={busy}
           >

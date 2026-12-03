@@ -40,17 +40,17 @@ export function BlogSection() {
       <div className="container">
         <AnimatedSection className="flex flex-col md:flex-row md:items-end md:justify-between mb-10 sm:mb-16 gap-4">
           <div>
-            <div className="inline-block px-4 py-2 bg-mcaforo-gray/10 text-mcaforo-gray rounded-full text-sm font-medium mb-4">
+            <div className="inline-block px-4 py-2 bg-white/[0.06] text-white/40 rounded-full text-sm font-medium mb-4">
               Latest Insights
             </div>
             <h2 className="text-4xl font-bold tracking-tight">
               From Our{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-mcaforo-gray to-mcaforo-orange">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0066FF] to-[#8B5CF6]">
                 Blog
               </span>
             </h2>
           </div>
-          <Button variant="outline" className="mt-6 md:mt-0 border-2 hover:bg-mcaforo-orange hover:text-white hover:border-mcaforo-orange" asChild>
+          <Button variant="outline" className="mt-6 md:mt-0 border-2 hover:bg-[#0066FF] hover:text-white hover:border-[#0066FF]/30" asChild>
             <Link href="/blog">View All Posts</Link>
           </Button>
         </AnimatedSection>
@@ -72,7 +72,7 @@ export function BlogSection() {
                       className="object-cover group-hover:scale-110 transition-transform duration-500"
                     />
                     <div className="absolute top-4 left-4">
-                      <span className="px-3 py-1 bg-mcaforo-orange text-white text-xs font-semibold rounded-full">
+                      <span className="px-3 py-1 bg-[#0066FF] text-white text-xs font-semibold rounded-full">
                         {post.category}
                       </span>
                     </div>
@@ -84,7 +84,7 @@ export function BlogSection() {
                       {post.date}
                     </div>
                     
-                    <h3 className="text-xl font-bold mb-3 group-hover:text-mcaforo-gray transition-colors line-clamp-2">
+                    <h3 className="text-xl font-bold mb-3 group-hover:text-white/40 transition-colors line-clamp-2">
                       {post.title}
                     </h3>
                     
@@ -92,7 +92,7 @@ export function BlogSection() {
                       {post.excerpt}
                     </p>
                     
-                    <span className="inline-flex items-center text-sm font-semibold text-mcaforo-gray group-hover:text-mcaforo-orange transition-colors">
+                    <span className="inline-flex items-center text-sm font-semibold text-white/40 group-hover:text-white/40 transition-colors">
                       Read More
                       <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </span>

@@ -256,7 +256,7 @@ export default function MenusPage() {
                   {active.items.map((it, idx) => (
                     <li
                       key={it.id}
-                      className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                      className="flex items-center gap-2 p-2 rounded-md border border-border bg-card"
                       style={{ marginLeft: it.parentId ? 24 : 0 }}
                     >
                       <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -275,14 +275,14 @@ export default function MenusPage() {
                       <select
                         value={it.target}
                         onChange={(e) => updateItem(it.id, { target: e.target.value as '_self' | '_blank' })}
-                        className="h-10 px-2 text-xs rounded-md border border-input"
+                        className="h-10 px-2 text-xs rounded-md border border-border bg-muted text-foreground"
                       >
                         <option value="_self">Same</option>
                         <option value="_blank">New tab</option>
                       </select>
                       <Button size="sm" variant="ghost" onClick={() => move(it.id, -1)} disabled={idx === 0}>↑</Button>
                       <Button size="sm" variant="ghost" onClick={() => move(it.id, 1)} disabled={idx === active.items.length - 1}>↓</Button>
-                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => removeItem(it.id)}>
+                      <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => removeItem(it.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </li>

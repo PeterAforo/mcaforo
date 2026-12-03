@@ -293,7 +293,7 @@ export default function MediaLibraryPage() {
                 <div key={i} className="flex items-center gap-3 text-sm">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   <span className="flex-1 truncate">{u.name}</span>
-                  <div className="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary transition-all"
                       style={{ width: `${u.pct}%` }}
@@ -405,7 +405,7 @@ function FolderRow({
     <div
       className={cn(
         'group flex items-center gap-2 rounded px-2 py-1.5 text-sm cursor-pointer',
-        active ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-slate-100'
+        active ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted'
       )}
       style={{ paddingLeft: `${8 + depth * 12}px` }}
       onClick={onClick}
@@ -421,7 +421,7 @@ function FolderRow({
       )}
       {onDelete && (
         <button
-          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-600 transition-opacity"
+          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-muted-foreground transition-opacity"
           onClick={(e) => {
             e.stopPropagation()
             onDelete()
@@ -448,7 +448,7 @@ function MediaCard({
   return (
     <div
       className={cn(
-        'group relative rounded-lg border bg-slate-50 overflow-hidden',
+        'group relative rounded-lg border bg-card overflow-hidden',
         selected && 'ring-2 ring-primary ring-offset-1'
       )}
     >
@@ -473,12 +473,12 @@ function MediaCard({
             loading="lazy"
           />
         ) : isVideo(item.mimeType) ? (
-          <div className="h-full w-full flex items-center justify-center bg-slate-200">
-            <Film className="h-10 w-10 text-slate-500" />
+          <div className="h-full w-full flex items-center justify-center bg-muted">
+            <Film className="h-10 w-10 text-muted-foreground" />
           </div>
         ) : (
-          <div className="h-full w-full flex items-center justify-center bg-slate-200">
-            <FileIcon className="h-10 w-10 text-slate-500" />
+          <div className="h-full w-full flex items-center justify-center bg-muted">
+            <FileIcon className="h-10 w-10 text-muted-foreground" />
           </div>
         )}
       </Link>

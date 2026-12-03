@@ -52,16 +52,16 @@ export function NewsletterSection() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Left side - Text */}
           <div className="md:w-2/5 text-center md:text-left shrink-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-white/80 text-sm mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary text-foreground/80 text-sm mb-3">
               <Sparkles className="h-4 w-4" />
               <span>Stay ahead of the curve</span>
             </div>
             
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
               Subscribe to Our Newsletter
             </h2>
             
-            <p className="text-white/70">
+            <p className="text-foreground/80">
               Get the latest insights on technology and digital transformation.
             </p>
           </div>
@@ -70,14 +70,14 @@ export function NewsletterSection() {
           <div className="md:w-3/5 w-full">
             <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-white/50" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   type="email"
                   placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="pl-10 h-11 bg-white/10 border-white/30 text-white placeholder:text-white/60 focus:border-white/50"
+                  className="pl-10 h-11 bg-secondary border-border text-foreground placeholder:text-muted-foreground focus:border-border"
                 />
               </div>
               <Button 
@@ -92,7 +92,7 @@ export function NewsletterSection() {
                 )}
               </Button>
             </form>
-            <p className="mt-2 text-xs text-white/50 text-center md:text-left">
+            <p className="mt-2 text-xs text-muted-foreground text-center md:text-left">
               We respect your privacy. Unsubscribe at any time.
             </p>
           </div>

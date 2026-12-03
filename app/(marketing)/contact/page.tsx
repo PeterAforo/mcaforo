@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, Loader2, Clock, MessageSquare, ArrowRight } from 'lucide-react'
+import { Mail, Phone, MapPin, Send, Loader2, ArrowRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,16 +16,15 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/components/ui/use-toast'
-import { PageHeader } from '@/components/page-header'
-import { AnimatedSection } from '@/components/animations/animated-section'
+import { siteConfig } from '@/lib/config/site'
 
 const services = [
-  'Web & Mobile Development',
-  'Business Automation',
-  'UI/UX Design',
-  'Data Analytics',
-  'Cybersecurity',
-  'Managed IT Support',
+  'Business website',
+  'School management system',
+  'Hospital management system',
+  'Church management system',
+  'Custom software',
+  'Website maintenance & support',
   'Other',
 ]
 
@@ -77,148 +75,159 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageHeader
-        title="Get in Touch"
-        subtitle="Have a project in mind? Let's discuss how we can help you achieve your digital goals."
-        breadcrumbs={[{ label: 'Contact', href: '/contact' }]}
-      />
+      {/* Hero */}
+      <section className="relative pt-32 pb-20 overflow-hidden bg-background">
+        <div className="hidden" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] opacity-25" />
+        <div className="container relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="max-w-4xl"
+          >
+            <div className="inline-flex items-center gap-3 mb-6 before:block before:h-px before:w-8 before:bg-gold/60">
+              <span className="text-xs font-medium uppercase tracking-[0.18em] text-gold">Contact</span>
+            </div>
+            <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-medium text-foreground mb-6">
+              Tell us what you need.{' '}
+              <span className="italic font-normal text-gold">
+                We&apos;ll take it from there.
+              </span>
+            </h1>
+            <p className="text-xl text-muted-foreground max-w-3xl leading-relaxed">
+              Whether it&apos;s a new website, a school or hospital system, or something custom,
+              we&apos;ll listen, give you a clear quote in cedis, and explain exactly what you&apos;ll get.
+            </p>
+          </motion.div>
+        </div>
+      </section>
 
       {/* Contact Form & Info */}
-      <section className="py-20">
-        <div className="container">
+      <section className="relative py-24 overflow-hidden bg-sand/50">
+        <div className="hidden" />
+        <div className="container relative z-10">
           <div className="grid gap-12 lg:grid-cols-3">
             {/* Contact Info */}
-            <AnimatedSection direction="left" className="space-y-8">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="space-y-6"
+            >
               <div>
-                <div className="inline-block px-4 py-2 bg-mcaforo-gray/10 text-mcaforo-gray rounded-full text-sm font-medium mb-4">
-                  Get in Touch
-                </div>
-                <h2 className="text-2xl md:text-3xl font-bold">
-                  Contact{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-mcaforo-gray to-mcaforo-orange">
-                    Information
-                  </span>
-                </h2>
-                <p className="mt-2 text-muted-foreground">
-                  Reach out to us through any of these channels
+                <h2 className="font-heading text-2xl font-medium text-foreground mb-2">Get in Touch</h2>
+                <p className="text-sm text-muted-foreground">
+                  Call, email, WhatsApp or visit our office in Tema.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {[
-                  { icon: Mail, label: 'Email', value: 'hello@mcaforo.com', href: 'mailto:hello@mcaforo.com' },
-                  { icon: Phone, label: 'Phone', value: '+233 24 911 6439', href: 'tel:+233249116439' },
-                  { icon: MapPin, label: 'Location', value: 'D75, Salamander Close, Lashibi, Tema-Ghana', href: null },
+                  { icon: Mail, label: 'Email', value: siteConfig.contact.email, href: `mailto:${siteConfig.contact.email}` },
+                  { icon: Phone, label: 'Phone', value: siteConfig.contact.phone, href: `tel:${siteConfig.contact.phone.replace(/\s/g, '')}` },
+                  { icon: MapPin, label: 'Location', value: siteConfig.contact.address, href: null },
                 ].map((item, index) => (
                   <motion.div
                     key={item.label}
-                    initial={{ opacity: 0, x: -20 }}
+                    initial={{ opacity: 0, x: -10 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.1 }}
                     viewport={{ once: true }}
-                    className="flex items-start gap-4 p-4 rounded-xl bg-white border shadow-sm hover:shadow-md transition-shadow"
+                    className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card hover:border-border transition-all duration-300"
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mcaforo-orange text-white">
-                      <item.icon className="h-5 w-5" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                      <item.icon className="h-5 w-5 text-foreground" />
                     </div>
                     <div>
-                      <p className="font-semibold">{item.label}</p>
+                      <p className="text-sm font-semibold text-foreground">{item.label}</p>
                       {item.href ? (
-                        <a
-                          href={item.href}
-                          className="text-muted-foreground hover:text-mcaforo-orange transition-colors"
-                        >
+                        <a href={item.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                           {item.value}
                         </a>
                       ) : (
-                        <p className="text-muted-foreground">{item.value}</p>
+                        <p className="text-sm text-muted-foreground">{item.value}</p>
                       )}
                     </div>
                   </motion.div>
                 ))}
               </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                viewport={{ once: true }}
-                className="rounded-xl bg-mcaforo-orange p-6 text-white"
-              >
-                <div className="flex items-center gap-3 mb-3">
-                  <Clock className="h-5 w-5" />
-                  <h3 className="font-bold">Business Hours</h3>
-                </div>
-                <div className="space-y-1 text-sm text-white/90">
-                  <p>Monday - Friday: 9:00 AM - 6:00 PM</p>
-                  <p>Saturday: 10:00 AM - 2:00 PM</p>
-                  <p>Sunday: Closed</p>
-                </div>
-              </motion.div>
-            </AnimatedSection>
+              <a href={siteConfig.contact.whatsapp} className="block rounded-2xl bg-primary p-6 text-primary-foreground transition-colors hover:bg-primary/90">
+                <h3 className="font-display text-xl">Prefer WhatsApp?</h3>
+                <p className="mt-1.5 text-sm text-primary-foreground/75">
+                  It&apos;s the quickest way to reach us. Send a message and a real person will reply.
+                </p>
+              </a>
+            </motion.div>
 
             {/* Contact Form */}
-            <AnimatedSection direction="right" delay={0.2} className="lg:col-span-2">
-              <div className="rounded-2xl border bg-white p-8 shadow-xl">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="h-10 w-10 rounded-xl bg-mcaforo-orange flex items-center justify-center text-white">
-                    <MessageSquare className="h-5 w-5" />
-                  </div>
-                  <h2 className="text-2xl font-bold">Send us a Message</h2>
-                </div>
-                <p className="text-muted-foreground mb-8">
-                  Fill out the form below and we&apos;ll get back to you within
-                  24 hours.
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="lg:col-span-2"
+            >
+              <div className="rounded-2xl border border-border bg-card p-8">
+                <h2 className="font-heading text-xl font-medium text-foreground mb-1">Request a quote</h2>
+                <p className="text-sm text-muted-foreground mb-8">
+                  A few details help us give you an accurate price.
                 </p>
 
-                <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="name">Full Name *</Label>
+                      <Label htmlFor="name" className="text-foreground/80">Full Name *</Label>
                       <Input
                         id="name"
                         name="name"
-                        placeholder="John Doe"
+                        placeholder="Your name"
                         required
+                        className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="email">Email Address *</Label>
+                      <Label htmlFor="email" className="text-foreground/80">Email Address *</Label>
                       <Input
                         id="email"
                         name="email"
                         type="email"
-                        placeholder="john@example.com"
+                        placeholder="you@company.com"
                         required
+                        className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                       />
                     </div>
                   </div>
 
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="phone">Phone Number</Label>
+                      <Label htmlFor="phone" className="text-foreground/80">Phone Number</Label>
                       <Input
                         id="phone"
                         name="phone"
                         type="tel"
                         placeholder="+233 00 000 0000"
+                        className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="company">Company Name</Label>
+                      <Label htmlFor="company" className="text-foreground/80">Organization</Label>
                       <Input
                         id="company"
                         name="company"
-                        placeholder="Your Company"
+                        placeholder="Business, school, church or hospital"
+                        className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="service">Service Interested In</Label>
+                    <Label htmlFor="service" className="text-foreground/80">What do you need?</Label>
                     <Select name="service">
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a service" />
+                      <SelectTrigger className="bg-background border-border text-foreground">
+                        <SelectValue placeholder="Choose one" />
                       </SelectTrigger>
                       <SelectContent>
                         {services.map((service) => (
@@ -231,17 +240,23 @@ export default function ContactPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="message">Message *</Label>
+                    <Label htmlFor="message" className="text-foreground/80">Project Details *</Label>
                     <Textarea
                       id="message"
                       name="message"
-                      placeholder="Tell us about your project..."
+                      placeholder="Tell us a little about your organisation and what you want to achieve..."
                       rows={5}
                       required
+                      className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                     />
                   </div>
 
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto rounded-full bg-primary text-primary-foreground font-medium hover:bg-primary/90 hover:shadow-lg hover:shadow-black/5 transition-all"
+                  >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -250,46 +265,15 @@ export default function ContactPage() {
                     ) : (
                       <>
                         <Send className="mr-2 h-4 w-4" />
-                        Send Message
+                        Send request
+                        <ArrowRight className="ml-2 h-4 w-4" />
                       </>
                     )}
                   </Button>
                 </form>
               </div>
-            </AnimatedSection>
+            </motion.div>
           </div>
-        </div>
-      </section>
-
-      {/* FAQ CTA */}
-      <section className="py-20 bg-gradient-to-br from-mcaforo-gray/5 via-white to-mcaforo-orange/5">
-        <div className="container">
-          <AnimatedSection className="mx-auto max-w-2xl text-center">
-            <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
-              Need Help?
-            </div>
-            <h2 className="text-2xl md:text-3xl font-bold">
-              Have{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-mcaforo-gray to-mcaforo-orange">
-                Questions?
-              </span>
-            </h2>
-            <p className="mt-4 text-muted-foreground">
-              Check out our frequently asked questions or browse our services to
-              learn more about what we offer.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Button className="bg-mcaforo-orange hover:bg-mcaforo-orange/90 text-white" asChild>
-                <Link href="/services">
-                  View Services
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button variant="outline" className="border-2 hover:bg-mcaforo-gray/5" asChild>
-                <Link href="/about">About Us</Link>
-              </Button>
-            </div>
-          </AnimatedSection>
         </div>
       </section>
     </>

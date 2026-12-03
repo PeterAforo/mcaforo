@@ -1,39 +1,34 @@
-import { HeroSpline } from '@/components/hero-spline'
-import { AboutSection } from '@/components/home/about-section'
-import { ServicesSection } from '@/components/home/services-section'
-import { ProductsSection } from '@/components/home/products-section'
-import { StatsSection } from '@/components/home/stats-section'
-import { BlogSection } from '@/components/home/blog-section'
-import { CTASection } from '@/components/home/cta-section'
-import { NewsletterSection } from '@/components/newsletter-section'
-import { BottomSectionsWrapper } from '@/components/home/bottom-sections-wrapper'
+import { HeroSlider } from '@/components/home/hero-slider'
 import {
-  getPublishedServices,
-  getPublishedProducts,
-  getActiveStats,
-} from '@/lib/cms/public-data'
+  AudienceStrip,
+  OfferingsSection,
+  WhyUsSection,
+  ProcessSection,
+  BlogPreview,
+  ClosingCTA,
+} from '@/components/home/premium-home'
+import { getBlogPosts } from '@/lib/mdx'
 
 export const revalidate = 300
 
-export default async function HomePage() {
-  const [services, products, stats] = await Promise.all([
-    getPublishedServices(),
-    getPublishedProducts(),
-    getActiveStats(),
-  ])
+export default function HomePage() {
+  const posts = getBlogPosts().slice(0, 3).map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    description: p.description,
+    date: p.date,
+    category: p.category,
+  }))
 
   return (
     <>
-      <HeroSpline />
-      <AboutSection />
-      <ServicesSection items={services} />
-      <StatsSection items={stats} />
-      <ProductsSection items={products} />
-      <BlogSection />
-      <BottomSectionsWrapper>
-        <CTASection />
-        <NewsletterSection />
-      </BottomSectionsWrapper>
+      <HeroSlider />
+      <AudienceStrip />
+      <OfferingsSection />
+      <WhyUsSection />
+      <ProcessSection />
+      <BlogPreview posts={posts} />
+      <ClosingCTA />
     </>
   )
 }

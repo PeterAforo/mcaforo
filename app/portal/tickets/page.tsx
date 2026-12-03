@@ -48,9 +48,9 @@ const tickets = [
 ]
 
 const priorityColors = {
-  high: 'bg-red-100 text-red-700',
-  medium: 'bg-yellow-100 text-yellow-700',
-  low: 'bg-green-100 text-green-700',
+  high: 'bg-[#58585B]/20 text-[#58585B]',
+  medium: 'bg-[#58585B]/20 text-white',
+  low: 'bg-white/[0.08] text-white',
 }
 
 const statusColors = {

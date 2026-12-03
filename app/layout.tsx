@@ -1,29 +1,43 @@
 import type { Metadata, Viewport } from 'next'
-import { Poppins } from 'next/font/google'
+import { Inter, Space_Grotesk, Fraunces } from 'next/font/google'
 import './globals.css'
 import { Toaster } from '@/components/ui/toaster'
+import { organizationSchema, websiteSchema } from '@/lib/seo'
 
-const poppins = Poppins({
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
-  variable: '--font-poppins',
+  variable: '--font-inter',
   display: 'swap',
+})
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-space-grotesk',
+  display: 'swap',
+})
+
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+  axes: ['opsz', 'SOFT'],
 })
 
 export const metadata: Metadata = {
   title: {
-    default: 'McAforo - Digital Solutions for Modern Businesses',
+    default: 'McAforo — Websites, School & Hospital Systems in Ghana',
     template: '%s | McAforo',
   },
   description:
-    'McAforo provides web development, business automation, UI/UX design, and managed IT services to help businesses thrive in the digital age.',
+    'McAforo builds professional websites, school and hospital management systems, and custom software for businesses, schools, churches and hospitals across Ghana.',
   keywords: [
-    'web development',
-    'business automation',
-    'UI/UX design',
-    'managed IT',
-    'Ghana',
-    'digital solutions',
+    'website design Ghana',
+    'web developer Tema',
+    'school management system Ghana',
+    'hospital management system Ghana',
+    'church management software Ghana',
+    'custom software development Ghana',
+    'web design company Accra',
   ],
   authors: [{ name: 'McAforo' }],
   creator: 'McAforo',
@@ -33,15 +47,15 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: '/',
     siteName: 'McAforo',
-    title: 'McAforo - Digital Solutions for Modern Businesses',
+    title: 'McAforo — Websites, School & Hospital Systems in Ghana',
     description:
-      'McAforo provides web development, business automation, UI/UX design, and managed IT services.',
+    'McAforo builds professional websites, school and hospital management systems, and custom software for businesses, schools, churches and hospitals across Ghana.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'McAforo - Digital Solutions for Modern Businesses',
+    title: 'McAforo — Websites, School & Hospital Systems in Ghana',
     description:
-      'McAforo provides web development, business automation, UI/UX design, and managed IT services.',
+      'Websites, school and hospital management systems, and custom software for organisations across Ghana.',
   },
   robots: {
     index: true,
@@ -62,8 +76,8 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: light)', color: '#FBF9F5' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
 }
 
@@ -73,10 +87,20 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={poppins.variable} suppressHydrationWarning>
-      <body className={poppins.className} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${fraunces.variable}`} suppressHydrationWarning>
+      <body className="font-sans antialiased" suppressHydrationWarning>
         {children}
         <Toaster />
+        <script
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema()) }}
+        />
+        <script
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema()) }}
+        />
       </body>
     </html>
   )

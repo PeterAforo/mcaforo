@@ -167,7 +167,7 @@ export function RichTextEditor({
 
   if (loadError) {
     return (
-      <div className="rounded-md border bg-yellow-50 p-3 text-sm text-yellow-900">
+      <div className="rounded-md border bg-muted p-3 text-sm text-foreground">
         {loadError}
       </div>
     )
@@ -228,7 +228,7 @@ function Toolbar({
       size="sm"
       onClick={onClick}
       title={title}
-      className={cn('h-8 w-8 p-0', active && 'bg-slate-200')}
+      className={cn('h-8 w-8 p-0', active && 'bg-muted')}
     >
       {icon}
     </Button>
@@ -260,7 +260,7 @@ function Toolbar({
         <Strikethrough className="h-4 w-4" />,
         'Strike'
       )}
-      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <span className="mx-1 h-6 w-px bg-muted" />
       {btn(
         editor.isActive('heading', { level: 2 }),
         () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
@@ -273,7 +273,7 @@ function Toolbar({
         <Heading3 className="h-4 w-4" />,
         'Heading 3'
       )}
-      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <span className="mx-1 h-6 w-px bg-muted" />
       {btn(
         editor.isActive('bulletList'),
         () => editor.chain().focus().toggleBulletList().run(),
@@ -298,7 +298,7 @@ function Toolbar({
         <CodeIcon className="h-4 w-4" />,
         'Code block'
       )}
-      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <span className="mx-1 h-6 w-px bg-muted" />
       {btn(
         editor.isActive('link'),
         () => {

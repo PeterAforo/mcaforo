@@ -38,10 +38,10 @@ interface Transaction {
 }
 
 const statusColors: Record<string, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  SUCCESSFUL: 'bg-green-100 text-green-800',
-  FAILED: 'bg-red-100 text-red-800',
-  REFUNDED: 'bg-purple-100 text-purple-800',
+  PENDING: 'bg-amber-50 text-amber-700',
+  SUCCESSFUL: 'bg-emerald-50 text-emerald-700',
+  FAILED: 'bg-red-500/10 text-red-600',
+  REFUNDED: 'bg-violet-50 text-violet-700',
 }
 
 export default function AdminPaymentsPage() {

@@ -150,7 +150,7 @@ export default function AdminServicesPage() {
                       <Badge variant="outline">{service._count.addOns} add-ons</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge className={service.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                      <Badge className={service.isActive ? 'bg-muted text-foreground' : 'bg-gray-100 text-gray-800'}>
                         {service.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </TableCell>

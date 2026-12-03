@@ -11,8 +11,9 @@ export const revalidate = 3600
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages = [
-    '', '/about', '/services', '/products', '/projects',
-    '/case-studies', '/blog', '/contact', '/privacy', '/terms',
+    '', '/about', '/solutions', '/industries', '/ai-systems', '/labs',
+    '/services', '/products', '/projects', '/insights', '/careers',
+    '/case-studies', '/blog', '/contact', '/investors', '/privacy', '/terms',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),

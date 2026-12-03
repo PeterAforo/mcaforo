@@ -299,7 +299,7 @@ export default function NewInvoicePage() {
                   </div>
                 )}
                 {formData.discount > 0 && (
-                  <div className="flex justify-between text-sm text-green-600">
+                  <div className="flex justify-between text-sm text-foreground">
                     <span>Discount</span>
                     <span>-GHS {formData.discount.toFixed(2)}</span>
                   </div>

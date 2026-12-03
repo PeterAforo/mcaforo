@@ -15,7 +15,7 @@ const highlights = [
 
 export function AboutSection() {
   return (
-    <section className="py-14 sm:py-16 lg:py-20 bg-gradient-to-br from-slate-50 via-white to-mcaforo-gray/5">
+    <section className="py-14 sm:py-16 lg:py-20 bg-gradient-to-br from-slate-50 via-white to-[#8B5CF6]/5">
       <div className="container">
         <div className="grid lg:grid-cols-2 gap-10 sm:gap-12 items-center">
           <AnimatedSection direction="left">
@@ -28,7 +28,7 @@ export function AboutSection() {
                   className="object-cover"
                 />
               </div>
-              <div className="absolute -bottom-6 -right-6 bg-mcaforo-orange text-white p-6 rounded-xl shadow-xl">
+              <div className="absolute -bottom-6 -right-6 bg-[#0066FF] text-white p-6 rounded-xl shadow-xl">
                 <div className="text-4xl font-bold">5+</div>
                 <div className="text-sm opacity-90">Years of Excellence</div>
               </div>
@@ -37,12 +37,12 @@ export function AboutSection() {
 
           <AnimatedSection direction="right" delay={0.2}>
             <div className="space-y-6">
-              <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-gray rounded-full text-sm font-medium">
+              <div className="inline-block px-4 py-2 bg-white/[0.06] text-white/40 rounded-full text-sm font-medium">
                 About McAforo
               </div>
               <h2 className="text-4xl font-bold tracking-tight">
                 Empowering Businesses with{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-mcaforo-gray to-mcaforo-orange">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0066FF] to-[#8B5CF6]">
                   Digital Innovation
                 </span>
               </h2>
@@ -61,14 +61,14 @@ export function AboutSection() {
               <div className="grid sm:grid-cols-2 gap-4 pt-4">
                 {highlights.map((item, index) => (
                   <div key={index} className="flex items-center gap-3">
-                    <CheckCircle2 className="h-5 w-5 text-mcaforo-orange flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-white/40 flex-shrink-0" />
                     <span className="text-sm font-medium">{item}</span>
                   </div>
                 ))}
               </div>
 
               <div className="pt-4">
-                <Button size="lg" className="bg-gradient-to-r from-mcaforo-gray to-mcaforo-orange hover:from-mcaforo-gray/90 hover:to-mcaforo-orange/90" asChild>
+                <Button size="lg" className="bg-gradient-to-r from-[#0066FF] to-[#8B5CF6] hover:from-[#0066FF]/90 hover:to-[#8B5CF6]/90" asChild>
                   <Link href="/about">Learn More About Us</Link>
                 </Button>
               </div>

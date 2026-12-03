@@ -131,7 +131,7 @@ export default function MediaDetailPage(props: {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
         {/* Preview */}
         <div className="rounded-lg border bg-white p-4">
-          <div className="flex items-center justify-center bg-slate-50 rounded-md overflow-hidden min-h-[360px]">
+          <div className="flex items-center justify-center bg-card rounded-md overflow-hidden min-h-[360px]">
             {isImage(media.mimeType) && url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={url} alt={media.altText ?? ''} className="max-h-[600px] object-contain" />

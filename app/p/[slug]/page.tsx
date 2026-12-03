@@ -63,7 +63,7 @@ export default async function CmsPagePage({ params }: Ctx) {
           return (
             <div
               key={section.id}
-              className="container py-4 text-sm text-yellow-800 bg-yellow-50 border-y"
+              className="container py-4 text-sm text-white bg-[#58585B]/20 border-y"
             >
               Unknown block type: <code>{section.blockType}</code>
             </div>

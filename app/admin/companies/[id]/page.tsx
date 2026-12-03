@@ -279,7 +279,7 @@ export default function CompanyDetailPage() {
                       <TableRow key={cu.id}>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium">
+                            <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
                               {cu.user.firstName[0]}{cu.user.lastName[0]}
                             </div>
                             <span>{cu.user.firstName} {cu.user.lastName}</span>

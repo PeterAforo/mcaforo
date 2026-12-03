@@ -24,7 +24,7 @@ export type FeatureGridData = z.infer<typeof FeatureGridSchema>
 // public marketing pages land in Sprint 4 we'll wire a proper icon registry.
 function IconDot() {
   return (
-    <span className="inline-block h-3 w-3 rounded-full bg-mcaforo-orange" />
+    <span className="inline-block h-3 w-3 rounded-full bg-[#58585B]" />
   )
 }
 
@@ -41,7 +41,7 @@ function FeatureGridRender({ data }: { data: FeatureGridData }) {
         {(data.eyebrow || data.heading || data.subheading) && (
           <div className="mx-auto max-w-2xl text-center mb-16">
             {data.eyebrow && (
-              <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
+              <div className="inline-block px-4 py-2 bg-[#58585B]/10 text-[#58585B] rounded-full text-sm font-medium mb-4">
                 {data.eyebrow}
               </div>
             )}
@@ -63,7 +63,7 @@ function FeatureGridRender({ data }: { data: FeatureGridData }) {
               key={i}
               className="group relative bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100"
             >
-              <div className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-mcaforo-orange/10 text-mcaforo-orange mb-6">
+              <div className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-[#58585B]/10 text-[#58585B] mb-6">
                 <IconDot />
                 <span className="sr-only">{item.icon}</span>
               </div>

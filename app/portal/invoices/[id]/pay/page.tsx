@@ -67,7 +67,7 @@ export default function PayInvoicePage() {
         </div>
         <Card>
           <CardContent className="py-12 text-center">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+            <CheckCircle className="h-12 w-12 text-white mx-auto mb-4" />
             <h2 className="text-xl font-semibold mb-2">Invoice Already Paid</h2>
             <p className="text-muted-foreground">This invoice has already been paid or doesn&apos;t exist.</p>
             <Button className="mt-4" asChild>

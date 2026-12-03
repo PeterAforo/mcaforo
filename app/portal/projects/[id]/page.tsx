@@ -37,18 +37,18 @@ interface Project {
 }
 
 const statusColors: Record<string, string> = {
-  PLANNING: 'bg-blue-100 text-blue-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
+  PLANNING: 'bg-white/[0.08] text-white',
+  IN_PROGRESS: 'bg-[#58585B]/20 text-white',
   ON_HOLD: 'bg-gray-100 text-gray-800',
-  COMPLETED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-red-100 text-red-800',
+  COMPLETED: 'bg-white/[0.08] text-white',
+  CANCELLED: 'bg-[#58585B]/20 text-[#58585B]',
 }
 
 const milestoneStatusColors: Record<string, string> = {
   PENDING: 'bg-gray-100 text-gray-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  COMPLETED: 'bg-green-100 text-green-800',
-  DELAYED: 'bg-red-100 text-red-800',
+  IN_PROGRESS: 'bg-[#58585B]/20 text-white',
+  COMPLETED: 'bg-white/[0.08] text-white',
+  DELAYED: 'bg-[#58585B]/20 text-[#58585B]',
 }
 
 const milestoneStatusIcons: Record<string, React.ReactNode> = {
@@ -233,7 +233,7 @@ export default function ProjectDetailPage() {
                         <span>Due: {new Date(milestone.dueDate).toLocaleDateString()}</span>
                       )}
                       {milestone.completedAt && (
-                        <span className="text-green-600">
+                        <span className="text-white">
                           Completed: {new Date(milestone.completedAt).toLocaleDateString()}
                         </span>
                       )}

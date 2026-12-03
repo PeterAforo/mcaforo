@@ -308,7 +308,7 @@ function FieldRow({
   const labelEl = (
     <Label>
       {field.label}
-      {field.required && <span className="text-red-500 ml-1">*</span>}
+      {field.required && <span className="text-red-600 ml-1">*</span>}
     </Label>
   )
 

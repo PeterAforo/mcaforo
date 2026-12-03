@@ -36,11 +36,11 @@ interface Invoice {
 }
 
 const statusColors: Record<string, string> = {
-  DRAFT: 'bg-gray-100 text-gray-800',
-  SENT: 'bg-blue-100 text-blue-800',
-  PAID: 'bg-green-100 text-green-800',
-  OVERDUE: 'bg-red-100 text-red-800',
-  CANCELLED: 'bg-gray-100 text-gray-800',
+  DRAFT: 'bg-muted text-muted-foreground',
+  SENT: 'bg-gold/10 text-gold',
+  PAID: 'bg-emerald-50 text-emerald-700',
+  OVERDUE: 'bg-rose-50 text-rose-700',
+  CANCELLED: 'bg-red-500/10 text-red-600',
 }
 
 export default function AdminInvoicesPage() {

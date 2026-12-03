@@ -89,7 +89,7 @@ export default function InvoicesPage() {
             <CardDescription>Paid This Month</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-white">
               {formatCurrency(8000, 'GHS')}
             </div>
           </CardContent>

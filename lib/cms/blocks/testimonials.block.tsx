@@ -28,7 +28,7 @@ function TestimonialsRender({ data }: { data: TestimonialsData }) {
         {(data.eyebrow || data.heading) && (
           <div className="mx-auto max-w-2xl text-center mb-12">
             {data.eyebrow && (
-              <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
+              <div className="inline-block px-4 py-2 bg-[#58585B]/10 text-[#58585B] rounded-full text-sm font-medium mb-4">
                 {data.eyebrow}
               </div>
             )}

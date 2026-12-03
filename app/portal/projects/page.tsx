@@ -130,7 +130,7 @@ export default function ProjectsPage() {
                       key={milestone.id}
                       className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs ${
                         milestone.status === 'COMPLETED'
-                          ? 'bg-green-100 text-green-700'
+                          ? 'bg-white/[0.08] text-white'
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >

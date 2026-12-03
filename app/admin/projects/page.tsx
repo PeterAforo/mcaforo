@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -34,11 +35,11 @@ interface Project {
 }
 
 const statusColors: Record<string, string> = {
-  PLANNING: 'bg-blue-100 text-blue-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  ON_HOLD: 'bg-gray-100 text-gray-800',
-  COMPLETED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-red-100 text-red-800',
+  PLANNING: 'bg-sky-50 text-sky-700',
+  IN_PROGRESS: 'bg-violet-50 text-violet-700',
+  ON_HOLD: 'bg-amber-50 text-amber-700',
+  COMPLETED: 'bg-emerald-50 text-emerald-700',
+  CANCELLED: 'bg-red-500/10 text-red-600',
 }
 
 export default function AdminProjectsPage() {
@@ -148,8 +149,12 @@ export default function AdminProjectsPage() {
                       <h3 className="font-semibold">{project.name}</h3>
                       <p className="text-sm text-muted-foreground">{project.company?.name}</p>
                     </div>
-                    <Badge className={statusColors[project.status]}>
-                      {project.status.replace('_', ' ')}
+                    <Badge className={cn('shrink-0 whitespace-nowrap font-medium', statusColors[project.status])}>
+                      {project.status
+                        .toLowerCase()
+                        .split('_')
+                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                        .join(' ')}
                     </Badge>
                   </div>
                   

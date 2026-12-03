@@ -56,18 +56,18 @@ interface StaffUser {
 }
 
 const statusColors: Record<string, string> = {
-  PLANNING: 'bg-blue-100 text-blue-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  ON_HOLD: 'bg-gray-100 text-gray-800',
-  COMPLETED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-red-100 text-red-800',
+  PLANNING: 'bg-sky-50 text-sky-700',
+  IN_PROGRESS: 'bg-violet-50 text-violet-700',
+  ON_HOLD: 'bg-amber-50 text-amber-700',
+  COMPLETED: 'bg-emerald-50 text-emerald-700',
+  CANCELLED: 'bg-red-500/10 text-red-600',
 }
 
 const milestoneStatusColors: Record<string, string> = {
-  PENDING: 'bg-gray-100 text-gray-800',
-  IN_PROGRESS: 'bg-yellow-100 text-yellow-800',
-  COMPLETED: 'bg-green-100 text-green-800',
-  DELAYED: 'bg-red-100 text-red-800',
+  PENDING: 'bg-muted text-muted-foreground',
+  IN_PROGRESS: 'bg-violet-50 text-violet-700',
+  COMPLETED: 'bg-emerald-50 text-emerald-700',
+  DELAYED: 'bg-rose-50 text-rose-700',
 }
 
 export default function ProjectDetailPage() {
@@ -351,7 +351,7 @@ export default function ProjectDetailPage() {
                             <span>Due: {new Date(milestone.dueDate).toLocaleDateString()}</span>
                           )}
                           {milestone.completedAt && (
-                            <span className="text-green-600">
+                            <span className="text-foreground">
                               Completed: {new Date(milestone.completedAt).toLocaleDateString()}
                             </span>
                           )}

@@ -52,7 +52,7 @@ async function HeroRender({ data }: { data: HeroData }) {
         }
       >
         {data.eyebrow && (
-          <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
+          <div className="inline-block px-4 py-2 bg-[#58585B]/10 text-[#58585B] rounded-full text-sm font-medium mb-4">
             {data.eyebrow}
           </div>
         )}
@@ -78,7 +78,7 @@ async function HeroRender({ data }: { data: HeroData }) {
             {data.primaryCta && (
               <Link
                 href={data.primaryCta.href}
-                className="inline-flex items-center rounded-md bg-mcaforo-orange px-6 py-3 text-base font-semibold text-white shadow hover:bg-mcaforo-orange/90"
+                className="inline-flex items-center rounded-md bg-[#58585B] px-6 py-3 text-base font-semibold text-white shadow hover:bg-[#58585B]/90"
               >
                 {data.primaryCta.label}
               </Link>

@@ -36,53 +36,38 @@ export function PageHeader({
   const bgImage = backgroundImage || defaultImages[pageKey] || defaultImages.default
 
   return (
-    <section 
-      className="relative min-h-[280px] md:min-h-[320px] flex items-center justify-center overflow-hidden"
-    >
-      {/* Background Image */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${bgImage})` }}
-      />
-      
-      {/* Dark Overlay with Gradient */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/70 to-black/60" />
-      
-      {/* Content */}
-      <div className="container relative z-10 text-center text-white py-16">
-        {/* Breadcrumbs */}
+    <section className="relative border-b border-border bg-background pt-32 pb-14 sm:pt-40 sm:pb-20">
+      <div className="container">
         {breadcrumbs.length > 0 && (
-          <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-sm text-neutral-300 mb-4">
-            <Link href="/" className="hover:text-white transition-colors flex items-center gap-1">
-              <Home className="h-4 w-4" />
+          <nav className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <Link href="/" className="flex items-center gap-1 hover:text-foreground transition-colors">
+              <Home className="h-3.5 w-3.5" />
               <span>Home</span>
             </Link>
             {breadcrumbs.map((crumb, index) => (
               <span key={index} className="flex items-center gap-2">
-                <ChevronRight className="h-4 w-4 text-neutral-500" />
+                <ChevronRight className="h-3.5 w-3.5" />
                 {crumb.href ? (
-                  <Link href={crumb.href} className="hover:text-white transition-colors">
+                  <Link href={crumb.href} className="hover:text-foreground transition-colors">
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span className="text-white font-medium">{crumb.label}</span>
+                  <span className="text-foreground">{crumb.label}</span>
                 )}
               </span>
             ))}
           </nav>
         )}
-        
-        {/* Title */}
-        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight break-words">
-          {title}
-        </h1>
-        
-        {/* Subtitle */}
-        {subtitle && (
-          <p className="mt-4 text-base sm:text-lg md:text-xl text-neutral-300 max-w-2xl mx-auto">
-            {subtitle}
-          </p>
-        )}
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+          <div className={bgImage && backgroundImage ? 'lg:col-span-7' : 'lg:col-span-9'}>
+            <h1 className="font-display text-4xl leading-[1.05] tracking-[-0.02em] break-words sm:text-5xl lg:text-6xl">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{subtitle}</p>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   )

@@ -22,12 +22,12 @@ function CtaRender({ data }: { data: CtaData }) {
     data.theme === 'dark'
       ? 'bg-neutral-900 text-white'
       : data.theme === 'light'
-      ? 'bg-slate-50'
-      : 'bg-mcaforo-orange text-white'
+      ? 'bg-white/[0.03]'
+      : 'bg-[#58585B] text-white'
   const primaryBtn =
     data.theme === 'orange'
-      ? 'bg-white text-mcaforo-orange hover:bg-gray-100'
-      : 'bg-mcaforo-orange text-white hover:bg-mcaforo-orange/90'
+      ? 'bg-white text-[#58585B] hover:bg-gray-100'
+      : 'bg-[#58585B] text-white hover:bg-[#58585B]/90'
   const secondaryBtn =
     data.theme === 'orange'
       ? 'border border-white/40 text-white hover:bg-white/10'

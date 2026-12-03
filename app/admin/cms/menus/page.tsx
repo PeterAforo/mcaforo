@@ -153,7 +153,7 @@ export default function MenusPage() {
                   <Button size="sm" variant="outline" onClick={() => { setItemForm({ label: '', url: '', order: menu.items.length, target: '_self', isActive: true }); setItemDialog({ open: true, menuId: menu.id }) }}>
                     <Plus className="mr-2 h-4 w-4" />Add Item
                   </Button>
-                  <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteMenu(menu.id)}>
+                  <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700" onClick={() => deleteMenu(menu.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -173,7 +173,7 @@ export default function MenusPage() {
                       </div>
                       {!item.isActive && <Badge variant="secondary">Hidden</Badge>}
                       <Button size="sm" variant="ghost" onClick={() => editItem(menu.id, item)}><Edit className="h-4 w-4" /></Button>
-                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => deleteItem(item.id)}><Trash2 className="h-4 w-4" /></Button>
+                      <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => deleteItem(item.id)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   ))}
                 </div>

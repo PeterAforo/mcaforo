@@ -134,7 +134,7 @@ export default function ApiKeysPage() {
                   <div className="flex gap-2">
                     <Input value={newKey} readOnly className="font-mono text-xs" />
                     <Button variant="outline" onClick={copyKey}>
-                      {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                      {copied ? <Check className="h-4 w-4 text-foreground" /> : <Copy className="h-4 w-4" />}
                     </Button>
                   </div>
                 </div>
@@ -166,7 +166,7 @@ export default function ApiKeysPage() {
                           onClick={() => toggleScope(s)}
                           className={`px-3 py-1 rounded-full text-xs border ${
                             form.scopes.includes(s)
-                              ? 'bg-mcaforo-orange text-white border-mcaforo-orange'
+                              ? 'bg-gold/10 text-gold border-gold/40'
                               : 'bg-background text-muted-foreground'
                           }`}
                         >

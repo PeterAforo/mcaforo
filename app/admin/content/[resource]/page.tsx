@@ -104,7 +104,7 @@ export default function ResourceListPage(props: { params: Promise<{ resource: st
                         <Button size="sm" variant="ghost" asChild>
                           <Link href={`/admin/content/${resource}/${item.id}`}><Edit className="h-4 w-4" /></Link>
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-red-600" onClick={() => del(item.id)}>
+                        <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => del(item.id)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>

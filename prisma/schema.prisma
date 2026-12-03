@@ -135,6 +135,7 @@ model User {
   refreshTokens     RefreshToken[]
   devices           Device[]
   notificationPreferences NotificationPreference[]
+  apiKeys             ApiKey[]          @relation("ApiKeyCreator")
 
   @@index([email])
 }
@@ -1117,4 +1118,143 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, type])
+}
+
+// ---------------------------------------------------------------------------
+// Careers & Talent Platform (Phase 6)
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  FILLED
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  REMOTE
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  REVIEWING
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+model JobListing {
+  id            String      @id @default(cuid())
+  slug          String      @unique
+  title         String
+  department    String
+  location      String
+  type          JobType     @default(FULL_TIME)
+  description   String      @db.Text
+  requirements  String[]
+  benefits      String[]
+  salaryMin     Decimal?    @db.Decimal(10, 2)
+  salaryMax     Decimal?    @db.Decimal(10, 2)
+  currency      String      @default("GHS")
+  status        JobStatus   @default(DRAFT)
+  isFeatured    Boolean     @default(false)
+  publishedAt   DateTime?
+  closesAt      DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  applications  JobApplication[]
+
+  @@index([status])
+  @@index([department])
+  @@index([slug])
+}
+
+model JobApplication {
+  id            String            @id @default(cuid())
+  jobId         String
+  firstName     String
+  lastName      String
+  email         String
+  phone         String?
+  resumeUrl     String?
+  coverLetter   String?           @db.Text
+  linkedinUrl   String?
+  portfolioUrl  String?
+  experience    Int?              // years
+  status        ApplicationStatus @default(RECEIVED)
+  notes         String?           @db.Text
+  rating        Int?              // 1-5 internal score
+  interviewDate DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  job JobListing @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([status])
+  @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// API Keys (CMS Settings)
+// ---------------------------------------------------------------------------
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  hash        String    @unique
+  prefix      String
+  scopes      String[]
+  rateLimit   Int       @default(60)
+  companyId   String?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  createdBy   User?     @relation("ApiKeyCreator", fields: [createdById], references: [id])
+
+  @@index([prefix])
+}
+
+// ---------------------------------------------------------------------------
+// Investor & Partnership Portal (Phase 7)
+// ---------------------------------------------------------------------------
+
+enum InquiryType {
+  INVESTOR
+  PARTNERSHIP
+  MEDIA
+}
+
+enum InquiryStatus {
+  NEW
+  IN_REVIEW
+  CONTACTED
+  CLOSED
+}
+
+model InvestorInquiry {
+  id            String        @id @default(cuid())
+  type          InquiryType   @default(INVESTOR)
+  name          String
+  email         String
+  company       String?
+  phone         String?
+  message       String        @db.Text
+  status        InquiryStatus @default(NEW)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([type])
+  @@index([status])
 }

@@ -4,48 +4,130 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 33 93% 54%;
+    --color-black: #030014;
+    --color-white: #FFFFFF;
+    --color-gray: #58585B;
+    --color-blue: #0066FF;
+    --color-cyan: #00D4FF;
+    --color-purple: #8B5CF6;
+    --color-violet: #6D28D9;
+    --color-emerald: #10B981;
+
+    --background: 240 40% 3%;
+    --foreground: 0 0% 100%;
+    --card: 240 30% 6%;
+    --card-foreground: 0 0% 100%;
+    --popover: 240 30% 6%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 220 100% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 1% 35%;
+    --secondary: 263 70% 50%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 33 93% 54%;
+    --muted: 240 20% 12%;
+    --muted-foreground: 240 5% 55%;
+    --accent: 240 20% 15%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 33 93% 54%;
-    --radius: 0.5rem;
+    --border: 240 20% 18%;
+    --input: 240 20% 18%;
+    --ring: 220 100% 50%;
+    --radius: 0.75rem;
+    --gold: 37 62% 44%;
+    --sand: 36 33% 93%;
   }
 
-  .dark {
-    --background: 0 0% 9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 18 89% 54%;
+  /* Premium light theme, scoped to the public marketing site.
+     Warm ivory canvas, ink text, a single restrained gold accent. */
+  .theme-light {
+    --background: 40 33% 98%;
+    --foreground: 222 30% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 9%;
+    --primary: 222 30% 11%;
+    --primary-foreground: 40 33% 98%;
+    --secondary: 36 30% 93%;
+    --secondary-foreground: 222 30% 11%;
+    --muted: 36 25% 94%;
+    --muted-foreground: 220 9% 40%;
+    --accent: 36 30% 93%;
+    --accent-foreground: 222 30% 11%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 34 18% 87%;
+    --input: 34 18% 85%;
+    --ring: 37 62% 44%;
+    --gold: 37 62% 44%;
+    --sand: 36 33% 93%;
+    --radius: 1rem;
+    --font-space-grotesk: var(--font-display);
+    color-scheme: light;
+  }
+
+  /* Admin workspace: same ivory, ink and gold family as the public site,
+     tuned for long working sessions (slightly cooler canvas, crisp white
+     surfaces, tighter radius). Applied to <html> by app/admin/layout.tsx so
+     dialogs and dropdowns rendered in portals pick it up too. */
+  .theme-admin {
+    --background: 40 20% 97%;
+    --foreground: 222 30% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 9%;
+    --primary: 222 30% 11%;
+    --primary-foreground: 40 33% 98%;
+    --secondary: 36 24% 93%;
+    --secondary-foreground: 222 30% 11%;
+    --muted: 36 20% 95%;
+    --muted-foreground: 220 9% 42%;
+    --accent: 36 24% 93%;
+    --accent-foreground: 222 30% 11%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 34 14% 88%;
+    --input: 34 14% 85%;
+    --ring: 37 62% 44%;
+    --gold: 37 62% 44%;
+    --sand: 36 33% 93%;
+    --radius: 0.75rem;
+    color-scheme: light;
+  }
+
+  .theme-admin body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  /* Page titles across the admin use the site's display serif. */
+  .theme-admin main h1 {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 240 40% 3%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 40% 3%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 40% 3%;
+    --primary: 220 100% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 15%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
-    --ring: 0 0% 98%;
+    --secondary: 263 70% 50%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 5% 40%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 40% 3%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 88%;
+    --input: 240 6% 88%;
+    --ring: 220 100% 50%;
   }
 }
 

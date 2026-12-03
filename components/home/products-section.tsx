@@ -31,12 +31,12 @@ export function ProductsSection({ items }: { items?: ProductItem[] }) {
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur rounded-full text-sm font-medium mb-4">
             <Cloud className="h-4 w-4" />
             Cloud-Based Solutions
-            <Sparkles className="h-4 w-4 text-yellow-400" />
+            <Sparkles className="h-4 w-4 text-white" />
             AI-Powered
           </div>
           <h2 className="text-4xl font-bold tracking-tight">
             Our{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-mcaforo-orange to-mcaforo-orange">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0066FF] to-[#8B5CF6]">
               Products
             </span>
           </h2>
@@ -53,15 +53,15 @@ export function ProductsSection({ items }: { items?: ProductItem[] }) {
                 transition={{ duration: 0.3 }}
                 className="group relative bg-white/5 backdrop-blur-sm rounded-2xl p-6 sm:p-8 border border-white/10 hover:border-white/30 transition-all duration-300 overflow-hidden"
               >
-                <div className="absolute top-0 left-0 w-full h-1 bg-mcaforo-orange" />
+                <div className="absolute top-0 left-0 w-full h-1 bg-[#0066FF]" />
                 
                 <div className="flex items-start gap-4 sm:gap-6">
-                  <div className="flex-shrink-0 h-14 w-14 sm:h-16 sm:w-16 rounded-xl bg-mcaforo-orange flex items-center justify-center shadow-lg">
+                  <div className="flex-shrink-0 h-14 w-14 sm:h-16 sm:w-16 rounded-xl bg-[#0066FF] flex items-center justify-center shadow-lg">
                     <Icon name={product.icon} className="h-8 w-8 text-white" />
                   </div>
                   
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold mb-2 group-hover:text-mcaforo-orange transition-colors">
+                    <h3 className="text-xl font-bold mb-2 group-hover:text-white/40 transition-colors">
                       {product.title}
                     </h3>
                     <p className="text-gray-400 mb-4">
@@ -78,7 +78,7 @@ export function ProductsSection({ items }: { items?: ProductItem[] }) {
                     
                     <Link
                       href="/contact"
-                      className="inline-flex items-center text-sm font-semibold text-mcaforo-orange hover:text-mcaforo-orange transition-colors group/link"
+                      className="inline-flex items-center text-sm font-semibold text-white/40 hover:text-white/40 transition-colors group/link"
                     >
                       Request Demo
                       <ArrowRight className="ml-2 h-4 w-4 group-hover/link:translate-x-1 transition-transform" />

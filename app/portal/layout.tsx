@@ -37,7 +37,7 @@ export default function PortalLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-black">
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
@@ -49,11 +49,11 @@ export default function PortalLayout({
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-background transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 w-64 transform bg-[#0a0a0a] border-r border-white/[0.08] transition-transform duration-200 lg:static lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b px-6">
+        <div className="flex h-16 items-center justify-between border-b border-white/[0.08] px-6">
           <Link href="/portal" className="flex items-center gap-2">
             <Image 
               src="/logo.png" 
@@ -62,10 +62,10 @@ export default function PortalLayout({
               height={36}
               className="rounded-full"
             />
-            <span className="text-xl font-bold text-primary">McAforo</span>
+            <span className="text-xl font-bold text-white"><span className="text-white">McAforo</span> <span className="text-[#58585B]">Portal</span></span>
           </Link>
           <button
-            className="lg:hidden"
+            className="lg:hidden text-white"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="h-5 w-5" />
@@ -83,8 +83,8 @@ export default function PortalLayout({
                     className={cn(
                       'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'bg-white/[0.06] text-white border border-white/[0.12]'
+                        : 'text-[#58585B] hover:bg-white/5 hover:text-white'
                     )}
                     onClick={() => setSidebarOpen(false)}
                   >
@@ -96,10 +96,10 @@ export default function PortalLayout({
             })}
           </ul>
 
-          <div className="mt-auto pt-4">
+          <div className="mt-auto pt-4 border-t border-white/[0.08]">
             <Link
               href="/"
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#58585B] hover:bg-white/5 hover:text-white transition-colors"
             >
               <LogOut className="h-5 w-5" />
               Sign out
@@ -110,20 +110,20 @@ export default function PortalLayout({
 
       {/* Main content */}
       <div className="flex flex-1 flex-col">
-        <header className="flex h-16 items-center gap-4 border-b px-6">
+        <header className="flex h-16 items-center gap-4 border-b border-white/[0.08] bg-black/80 backdrop-blur-xl px-6">
           <button
-            className="lg:hidden"
+            className="lg:hidden text-white"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex-1" />
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/">Back to Website</Link>
-          </Button>
+          <Link href="/" className="text-xs font-medium text-[#58585B] hover:text-white border border-white/[0.1] px-3 py-1.5 rounded-lg hover:bg-white/5 transition-all">
+            Back to Website
+          </Link>
         </header>
 
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-6 text-white/80">{children}</main>
       </div>
     </div>
   )

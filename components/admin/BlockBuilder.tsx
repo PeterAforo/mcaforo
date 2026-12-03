@@ -130,7 +130,7 @@ export function BlockBuilder({
       <AddButton onClick={() => setPickerOpen({ insertAt: 0 })} />
 
       {sections.length === 0 && (
-        <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-12 text-center text-muted-foreground">
+        <div className="rounded-lg border-2 border-dashed border-border bg-card p-12 text-center text-muted-foreground">
           No blocks yet. Click <strong>+ Add block</strong> above to start.
         </div>
       )}
@@ -149,8 +149,8 @@ export function BlockBuilder({
                 !section.isActive && 'opacity-60'
               )}
             >
-              <div className="flex items-center gap-3 p-3 border-b bg-slate-50 rounded-t-lg">
-                <Icon className="h-5 w-5 text-mcaforo-orange shrink-0" />
+              <div className="flex items-center gap-3 p-3 border-b bg-card rounded-t-lg">
+                <Icon className="h-5 w-5 text-muted-foreground shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-sm">
                     {entry?.label ?? section.blockType}
@@ -206,7 +206,7 @@ export function BlockBuilder({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-red-600"
+                    className="text-muted-foreground"
                     onClick={() => remove(idx)}
                     title="Delete"
                   >
@@ -332,9 +332,9 @@ function BlockPicker({
                 key={entry.type}
                 type="button"
                 onClick={() => onPick(entry.type)}
-                className="group flex items-start gap-3 rounded-lg border p-4 text-left hover:border-mcaforo-orange hover:bg-mcaforo-orange/5 transition"
+                className="group flex items-start gap-3 rounded-lg border p-4 text-left hover:border-gold/40 hover:bg-gold/10 transition"
               >
-                <div className="h-10 w-10 shrink-0 rounded-lg bg-mcaforo-orange/10 text-mcaforo-orange flex items-center justify-center group-hover:bg-mcaforo-orange group-hover:text-white transition">
+                <div className="h-10 w-10 shrink-0 rounded-lg bg-muted text-muted-foreground flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition">
                   <Icon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">

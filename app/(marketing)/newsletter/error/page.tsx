@@ -20,7 +20,7 @@ function ErrorContent() {
 
   return (
     <div className="mx-auto max-w-md text-center">
-      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-600">
+      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-sand text-muted-foreground">
         <AlertCircle className="h-8 w-8" />
       </div>
       <h1 className="text-3xl font-bold">Something went wrong</h1>

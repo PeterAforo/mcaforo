@@ -168,14 +168,14 @@ export default function RedirectsAdminPage() {
                     <TableCell>
                       <Button size="sm" variant="ghost" onClick={() => toggle(r)}>
                         {r.isActive ? (
-                          <Check className="h-4 w-4 text-green-600" />
+                          <Check className="h-4 w-4 text-foreground" />
                         ) : (
                           <span className="text-xs text-muted-foreground">off</span>
                         )}
                       </Button>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" className="text-red-600" onClick={() => del(r.id)}>
+                      <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => del(r.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>

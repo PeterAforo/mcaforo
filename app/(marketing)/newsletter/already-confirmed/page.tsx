@@ -15,7 +15,7 @@ export default function NewsletterAlreadyConfirmedPage() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center py-20">
       <div className="mx-auto max-w-md text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-foreground">
           <CheckCircle className="h-8 w-8" />
         </div>
         <h1 className="text-3xl font-bold">Already Confirmed</h1>

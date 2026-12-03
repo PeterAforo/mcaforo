@@ -160,7 +160,7 @@ export function MediaPicker({
           />
         </div>
 
-        <div className="flex-1 overflow-y-auto rounded border bg-slate-50 p-3">
+        <div className="flex-1 overflow-y-auto rounded border bg-card p-3">
           {loading || uploading ? (
             <div className="flex items-center justify-center h-40">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -182,7 +182,7 @@ export function MediaPicker({
                     onClick={() => toggle(item.id)}
                     className={cn(
                       'group relative aspect-square rounded border-2 bg-white overflow-hidden transition',
-                      isSel ? 'border-primary ring-2 ring-primary' : 'border-transparent hover:border-slate-300'
+                      isSel ? 'border-primary ring-2 ring-primary' : 'border-transparent hover:border-border'
                     )}
                   >
                     {isImage(item.mimeType) && url ? (
@@ -194,12 +194,12 @@ export function MediaPicker({
                         loading="lazy"
                       />
                     ) : (
-                      <div className="h-full w-full flex items-center justify-center bg-slate-100 text-xs p-2 text-center">
+                      <div className="h-full w-full flex items-center justify-center bg-muted text-xs p-2 text-center">
                         <span className="truncate">{item.filename}</span>
                       </div>
                     )}
                     {isSel && (
-                      <div className="absolute top-1 right-1 h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center">
+                      <div className="absolute top-1 right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                         <Check className="h-3 w-3" />
                       </div>
                     )}

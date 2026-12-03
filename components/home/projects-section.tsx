@@ -48,12 +48,12 @@ export function ProjectsSection() {
       <div className="container">
         <AnimatedSection className="flex flex-col md:flex-row md:items-end md:justify-between mb-16">
           <div>
-            <div className="inline-block px-4 py-2 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-sm font-medium mb-4">
+            <div className="inline-block px-4 py-2 bg-white/[0.06] text-white/40 rounded-full text-sm font-medium mb-4">
               Our Portfolio
             </div>
             <h2 className="text-4xl font-bold tracking-tight">
               Featured{' '}
-              <span className="text-mcaforo-orange">
+              <span className="text-white/40">
                 Projects
               </span>
             </h2>
@@ -61,7 +61,7 @@ export function ProjectsSection() {
               Explore some of our successful client projects and the solutions we delivered
             </p>
           </div>
-          <Button variant="outline" className="mt-6 md:mt-0 border-2 hover:bg-mcaforo-orange hover:text-white hover:border-mcaforo-orange" asChild>
+          <Button variant="outline" className="mt-6 md:mt-0 border-2 hover:bg-[#0066FF] hover:text-white hover:border-[#0066FF]/30" asChild>
             <Link href="/projects">View All Projects</Link>
           </Button>
         </AnimatedSection>
@@ -100,7 +100,7 @@ export function ProjectsSection() {
                   
                   <div className="flex flex-wrap gap-2 mb-4">
                     {project.services.map((service) => (
-                      <span key={service} className="px-3 py-1 bg-mcaforo-orange/10 text-mcaforo-orange rounded-full text-xs font-medium">
+                      <span key={service} className="px-3 py-1 bg-white/[0.06] text-white/40 rounded-full text-xs font-medium">
                         {service}
                       </span>
                     ))}
@@ -108,7 +108,7 @@ export function ProjectsSection() {
                   
                   <Link
                     href="/projects"
-                    className="inline-flex items-center text-sm font-semibold text-mcaforo-orange hover:text-mcaforo-orange/80 transition-colors group/link"
+                    className="inline-flex items-center text-sm font-semibold text-white/40 hover:text-white/40/80 transition-colors group/link"
                   >
                     View Project
                     <ArrowRight className="ml-2 h-4 w-4 group-hover/link:translate-x-1 transition-transform" />

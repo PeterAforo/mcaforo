@@ -173,7 +173,7 @@ export default function BlogAdminPage() {
                       <TableCell className="text-right">
                         <Link href={`/blog/${p.slug}`} target="_blank"><Button size="sm" variant="ghost"><ExternalLink className="h-4 w-4" /></Button></Link>
                         <Button size="sm" variant="ghost" onClick={() => openEditPost(p.id)}><Edit className="h-4 w-4" /></Button>
-                        <Button size="sm" variant="ghost" className="text-red-600" onClick={() => delPost(p.id)}><Trash2 className="h-4 w-4" /></Button>
+                        <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => delPost(p.id)}><Trash2 className="h-4 w-4" /></Button>
                       </TableCell>
                     </TableRow>
                   ))}

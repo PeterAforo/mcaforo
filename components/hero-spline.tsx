@@ -83,7 +83,7 @@ export function HeroSpline() {
               >
                 <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-b from-neutral-50 to-neutral-400 break-words">
                   {heroContent[currentIndex].title}{' '}
-                  <span className="block mt-2 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-mcaforo-orange break-words">
+                  <span className="block mt-2 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white/40 break-words">
                     {heroContent[currentIndex].highlight}
                   </span>
                 </h1>

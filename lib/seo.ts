@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 const siteConfig = {
   name: 'McAforo',
   description:
-    'Digital solutions for modern businesses. Web development, business automation, UI/UX design, and managed IT services.',
+    'McAforo is an AI infrastructure and intelligent automation company building the operating systems that power Africa\'s future. Enterprise-grade AI solutions for construction, healthcare, logistics, and agriculture.',
   url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
 }
 
@@ -92,3 +92,77 @@ export function generateArticleSEO({
 }
 
 export { siteConfig }
+
+// JSON-LD Schema generators
+export function organizationSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'McAforo',
+    url: siteConfig.url,
+    logo: `${siteConfig.url}/logo.png`,
+    description: siteConfig.description,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: '+233249116439',
+      contactType: 'customer service',
+      email: 'hello@mcaforo.com',
+      areaServed: 'Africa',
+    },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'D75 Salamander Close, Lashibi',
+      addressLocality: 'Tema',
+      addressCountry: 'GH',
+    },
+    sameAs: [
+      'https://twitter.com/mcaforo',
+      'https://www.linkedin.com/company/mcaforo',
+      'https://github.com/mcaforo',
+    ],
+  }
+}
+
+export function websiteSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'McAforo',
+    url: siteConfig.url,
+    description: siteConfig.description,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${siteConfig.url}/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  }
+}
+
+export function breadcrumbSchema(items: { name: string; url: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  }
+}
+
+export function serviceSchema(service: { name: string; description: string; url: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    serviceType: service.name,
+    provider: {
+      '@type': 'Organization',
+      name: 'McAforo',
+      url: siteConfig.url,
+    },
+    description: service.description,
+    url: service.url,
+    areaServed: 'Africa',
+  }
+}

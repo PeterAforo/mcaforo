@@ -156,7 +156,7 @@ export function FeatureGridForm({ data, onChange }: BlockFormProps<any>) {
       <div className="space-y-2">
         <Label>Items</Label>
         {items.map((item, i) => (
-          <div key={i} className="rounded-md border bg-slate-50 p-3 space-y-2">
+          <div key={i} className="rounded-md border bg-card p-3 space-y-2">
             <div className="flex gap-2">
               <Input
                 className="w-32"
@@ -187,7 +187,7 @@ export function FeatureGridForm({ data, onChange }: BlockFormProps<any>) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-red-600"
+                className="text-muted-foreground"
                 onClick={() =>
                   onChange({
                     ...data,
@@ -328,7 +328,7 @@ export function FaqForm({ data, onChange }: BlockFormProps<any>) {
       <div className="space-y-2">
         <Label>Items</Label>
         {items.map((item, i) => (
-          <div key={i} className="rounded-md border bg-slate-50 p-3 space-y-2">
+          <div key={i} className="rounded-md border bg-card p-3 space-y-2">
             <div className="flex gap-2">
               <Input
                 placeholder="Question"
@@ -346,7 +346,7 @@ export function FaqForm({ data, onChange }: BlockFormProps<any>) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-red-600"
+                className="text-muted-foreground"
                 onClick={() =>
                   onChange({
                     ...data,
@@ -423,7 +423,7 @@ export function TestimonialsForm({ data, onChange }: BlockFormProps<any>) {
       <div className="space-y-2">
         <Label>Testimonials</Label>
         {items.map((item, i) => (
-          <div key={i} className="rounded-md border bg-slate-50 p-3 space-y-2">
+          <div key={i} className="rounded-md border bg-card p-3 space-y-2">
             <Textarea
               rows={3}
               placeholder="Quote"
@@ -479,7 +479,7 @@ export function TestimonialsForm({ data, onChange }: BlockFormProps<any>) {
               type="button"
               variant="ghost"
               size="sm"
-              className="text-red-600"
+              className="text-muted-foreground"
               onClick={() =>
                 onChange({
                   ...data,
@@ -529,7 +529,7 @@ function Field({
     <div className="space-y-1.5">
       <Label>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-muted-foreground ml-1">*</span>}
       </Label>
       {children}
     </div>
@@ -575,7 +575,7 @@ function CtaFields({
     <div className="space-y-1.5">
       <Label>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-muted-foreground ml-1">*</span>}
       </Label>
       <div className="flex gap-2">
         <Input

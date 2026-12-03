@@ -139,7 +139,7 @@ export function CommandPalette() {
                 key={`${hit.type}-${hit.id}`}
                 className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-l-2 ${
                   i === highlight
-                    ? 'bg-accent border-mcaforo-orange'
+                    ? 'bg-accent border-gold/40'
                     : 'border-transparent hover:bg-muted'
                 }`}
                 onMouseEnter={() => setHighlight(i)}
