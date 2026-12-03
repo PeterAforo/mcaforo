@@ -387,7 +387,8 @@ export function HeroSlider() {
       </div>
 
       {/* Floating product card */}
-      <div className="pointer-events-none absolute bottom-40 right-[max(1.5rem,calc((100vw-1280px)/2+1.5rem))] z-10 hidden lg:block">
+      <div className="pointer-events-none absolute inset-x-0 bottom-40 z-10 hidden lg:block">
+        <div className="container flex justify-end">
         <AnimatePresence mode="wait">
           {slide.card && (
             <motion.div
@@ -402,11 +403,12 @@ export function HeroSlider() {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
 
       {/* Giant counter */}
-      <div className="pointer-events-none absolute right-[max(1.5rem,calc((100vw-1280px)/2+1.5rem))] top-28 z-10 hidden font-display text-white/90 md:block">
-        <div className="flex items-baseline gap-2">
+      <div className="pointer-events-none absolute inset-x-0 top-28 z-10 hidden font-display text-white/90 md:block">
+        <div className="container flex items-baseline justify-end gap-2">
           <span className="relative inline-block h-[4.75rem] w-[6rem] overflow-hidden text-7xl leading-[1.05]">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -450,8 +452,8 @@ export function HeroSlider() {
                     />
                   )}
                 </span>
-                <span className={`mt-3 hidden items-baseline gap-2 text-sm transition-colors sm:flex ${i === index ? 'text-white' : 'text-white/55 group-hover:text-white/85'}`}>
-                  <span className="font-display text-xs text-white/50">{String(i + 1).padStart(2, '0')}</span>
+                <span className={`mt-3 hidden items-baseline gap-2 overflow-hidden whitespace-nowrap text-sm transition-colors sm:flex ${i === index ? 'text-white' : 'text-white/55 group-hover:text-white/85'}`}>
+                  <span className="hidden font-display text-xs text-white/50 lg:inline">{String(i + 1).padStart(2, '0')}</span>
                   {s.label}
                 </span>
               </button>
@@ -461,7 +463,7 @@ export function HeroSlider() {
             <button
               type="button"
               onClick={() => go(index - 1, -1)}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-md transition-colors hover:bg-white hover:text-[#111827]"
+              className="hidden h-11 w-11 items-center lg:flex justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-md transition-colors hover:bg-white hover:text-[#111827]"
               aria-label="Previous slide"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -469,7 +471,7 @@ export function HeroSlider() {
             <button
               type="button"
               onClick={() => go(index + 1, 1)}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-md transition-colors hover:bg-white hover:text-[#111827]"
+              className="hidden h-11 w-11 items-center lg:flex justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-md transition-colors hover:bg-white hover:text-[#111827]"
               aria-label="Next slide"
             >
               <ArrowRight className="h-4 w-4" />
@@ -483,6 +485,8 @@ export function HeroSlider() {
               {paused ? 'Play' : 'Pause'}
             </button>
           </div>
+          {/* Keeps the controls clear of the floating chat button */}
+          <span aria-hidden className="w-14 shrink-0" />
         </div>
       </div>
 
