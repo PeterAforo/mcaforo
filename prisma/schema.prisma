@@ -1331,7 +1331,8 @@ model Prospect {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  search LeadSearch? @relation(fields: [searchId], references: [id], onDelete: SetNull)
+  search             LeadSearch?         @relation(fields: [searchId], references: [id], onDelete: SetNull)
+  campaignRecipients CampaignRecipient[]
 
   @@index([status, createdAt])
   @@index([email])
@@ -1347,4 +1348,108 @@ model Suppression {
   reason    String // e.g. "unsubscribed", "manual", "bounced", "complaint"
   source    String? // e.g. "email link", "sms STOP", "admin"
   createdAt DateTime @default(now())
+}
+
+// =======================
+// LEADS & OUTREACH CRM (Phase 2: campaigns)
+// =======================
+
+enum CampaignStatus {
+  DRAFT // being written; nothing is sent
+  RUNNING // approved; the cron worker sends due messages
+  PAUSED // approved but held
+  COMPLETED // every recipient has finished the sequence
+}
+
+enum CampaignRecipientStatus {
+  ACTIVE // in the sequence; next step due at nextSendAt
+  INTERESTED // clicked "I'm interested" / "call me"; sequence stops
+  NOT_NOW // clicked "not right now"; sequence stops
+  UNSUBSCRIBED // opted out; on the suppression list
+  COMPLETED // got every step without responding
+  FAILED // no usable channel (no email/phone, or provider rejected)
+}
+
+enum OutreachChannel {
+  EMAIL
+  SMS
+}
+
+/// An outreach campaign: up to 3 messages over ~14 days to approved leads.
+model Campaign {
+  id           String         @id @default(cuid())
+  name         String
+  service      String // MarketingProduct/MarketingService slug being offered
+  businessType String? // optional filter on which approved leads to include
+  channels     String[] // "EMAIL", "SMS"
+  status       CampaignStatus @default(DRAFT)
+  dailyLimit   Int            @default(50) // max first-touch messages per day (protects the sending domain)
+  createdById  String?
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  steps      CampaignStep[]
+  recipients CampaignRecipient[]
+
+  @@index([status])
+}
+
+/// One message in a campaign's sequence. Placeholders: {{business_name}}, {{city}}, {{business_type}}.
+model CampaignStep {
+  id           String   @id @default(cuid())
+  campaignId   String
+  stepNumber   Int // 0 = first message, 1, 2 = follow-ups
+  delayDays    Int // days after the previous step
+  emailSubject String?
+  emailBody    String?  @db.Text
+  smsBody      String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, stepNumber])
+}
+
+model CampaignRecipient {
+  id           String                  @id @default(cuid())
+  campaignId   String
+  prospectId   String
+  token        String                  @unique // used in response / unsubscribe links
+  status       CampaignRecipientStatus @default(ACTIVE)
+  nextStep     Int                     @default(0)
+  nextSendAt   DateTime?
+  lastSentAt   DateTime?
+  respondedAt  DateTime?
+  response     String? // INTERESTED, CALLBACK, NOT_NOW, UNSUBSCRIBE
+  responseNote String?                 @db.Text
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  campaign Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect Prospect          @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  messages CampaignMessage[]
+
+  @@unique([campaignId, prospectId])
+  @@index([status, nextSendAt])
+  @@index([prospectId])
+}
+
+model CampaignMessage {
+  id          String          @id @default(cuid())
+  recipientId String
+  stepNumber  Int
+  channel     OutreachChannel
+  to          String
+  status      String // SENT, FAILED, SKIPPED
+  providerId  String?
+  error       String?         @db.Text
+  sentAt      DateTime        @default(now())
+
+  recipient CampaignRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId])
+  @@index([sentAt])
 }

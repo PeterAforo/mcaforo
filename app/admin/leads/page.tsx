@@ -66,7 +66,10 @@ function Board() {
   const params = useSearchParams()
   const searchId = params.get('searchId') || ''
 
-  const [status, setStatus] = useState('NEW')
+  const [status, setStatus] = useState(() => {
+    const s = params.get('status')
+    return s && TABS.includes(s) ? s : 'NEW'
+  })
   const [has, setHas] = useState('')
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')

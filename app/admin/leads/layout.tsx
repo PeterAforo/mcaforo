@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 const tabs = [
   { href: '/admin/leads', label: 'Lead board' },
   { href: '/admin/leads/find', label: 'Find leads' },
+  { href: '/admin/leads/campaigns', label: 'Campaigns' },
   { href: '/admin/leads/inbox', label: 'Website enquiries' },
 ]
 
@@ -17,12 +18,12 @@ export default function LeadsLayout({ children }: { children: React.ReactNode })
       <div>
         <h1 className="font-display text-3xl font-medium tracking-tight text-foreground">Leads</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Find prospective clients, review them, and keep track of website enquiries.
+          Find prospective clients, review them, reach out with campaigns, and keep track of website enquiries.
         </p>
       </div>
       <nav className="flex gap-1 border-b border-border" aria-label="Leads sections">
         {tabs.map((t) => {
-          const active = pathname === t.href
+          const active = t.href === '/admin/leads' ? pathname === t.href : pathname.startsWith(t.href)
           return (
             <Link
               key={t.href}

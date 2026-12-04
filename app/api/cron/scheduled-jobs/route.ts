@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { runDueScheduledJobs } from '@/lib/cms/publish'
+import { processDueOutreach } from '@/lib/outreach/engine'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,5 +24,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const count = await runDueScheduledJobs()
-  return NextResponse.json({ processed: count, at: new Date().toISOString() })
+  // Outreach campaigns piggy-back on the same every-minute cron.
+  let outreach: unknown = null
+  try {
+    outreach = await processDueOutreach()
+  } catch (err) {
+    console.error('[cron] outreach failed', err)
+    outreach = { error: 'failed' }
+  }
+  return NextResponse.json({ processed: count, outreach, at: new Date().toISOString() })
 }
