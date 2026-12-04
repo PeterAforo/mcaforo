@@ -63,6 +63,8 @@ export type Action =
   | 'companies.read'
   | 'billing.read'
   | 'stats.read'
+  | 'leads.read'
+  | 'leads.manage'
 
 export type Resource =
   // Content models
@@ -102,6 +104,7 @@ export type Resource =
   | 'Service'
   | 'Company'
   | 'Dashboard'
+  | 'Lead'
 
 const CONTENT_RESOURCES: ReadonlySet<Resource> = new Set([
   'Page',
@@ -194,6 +197,7 @@ export function can(
     if (action === 'companies.read') return resource === 'Company'
     if (action === 'billing.read') return resource === 'Billing'
     if (action === 'stats.read') return resource === 'Dashboard'
+    if (action === 'leads.read' || action === 'leads.manage') return resource === 'Lead'
     return false
   }
 
@@ -220,6 +224,7 @@ export function can(
     if (action === 'companies.read') return resource === 'Company'
     if (action === 'billing.read') return resource === 'Billing'
     if (action === 'stats.read') return resource === 'Dashboard'
+    if (action === 'leads.read') return resource === 'Lead'
     return false
   }
 

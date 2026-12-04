@@ -1,276 +1,539 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  Mail,
-  Phone,
-  Building2,
-  Clock,
-  Filter,
-  Search,
-  Eye,
-  Archive,
-  MessageSquare,
   AlertCircle,
+  Ban,
+  Check,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Search,
+  Star,
+  X,
 } from 'lucide-react'
 
-interface Lead {
+interface Prospect {
   id: string
   name: string
-  email: string
+  businessType: string | null
+  address: string | null
+  city: string | null
+  region: string | null
+  country: string | null
   phone: string | null
-  company: string | null
-  service: string | null
-  message: string
+  email: string | null
+  emailSourceUrl: string | null
+  emailCheckedAt: string | null
+  website: string | null
+  hasWebsite: boolean
+  googleMapsUrl: string | null
+  rating: number | null
+  reviewCount: number | null
+  service: string
   status: string
+  notes: string | null
   createdAt: string
 }
 
-const statusConfig: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  NEW: { label: 'New', color: 'text-foreground', bg: 'bg-muted', border: 'border-border' },
-  READ: { label: 'Read', color: 'text-foreground', bg: 'bg-muted', border: 'border-border' },
-  REPLIED: { label: 'Replied', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-  ARCHIVED: { label: 'Archived', color: 'text-muted-foreground', bg: 'bg-muted', border: 'border-border' },
-  SPAM: { label: 'Spam', color: 'text-red-600', bg: 'bg-red-500/10', border: 'border-red-500/20' },
+const STATUS: Record<string, { label: string; cls: string }> = {
+  NEW: { label: 'To review', cls: 'bg-muted text-foreground border-border' },
+  APPROVED: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  REJECTED: { label: 'Not a fit', cls: 'bg-muted text-muted-foreground border-border' },
+  CONTACTED: { label: 'Contacted', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  INTERESTED: { label: 'Interested', cls: 'bg-gold/10 text-foreground border-gold/40' },
+  CONVERTED: { label: 'Client', cls: 'bg-emerald-600 text-white border-emerald-600' },
+  DO_NOT_CONTACT: { label: 'Do not contact', cls: 'bg-red-500/10 text-red-700 border-red-500/20' },
 }
 
-export default function LeadsPage() {
-  const [leads, setLeads] = useState<Lead[]>([])
+const TABS = ['NEW', 'APPROVED', 'CONTACTED', 'INTERESTED', 'CONVERTED', 'REJECTED', 'DO_NOT_CONTACT', 'ALL']
+
+const FILTERS = [
+  { value: '', label: 'Everyone' },
+  { value: 'email', label: 'Has email' },
+  { value: 'phone', label: 'Has phone' },
+  { value: 'no-website', label: 'No website' },
+]
+
+function Board() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const searchId = params.get('searchId') || ''
+
+  const [status, setStatus] = useState('NEW')
+  const [has, setHas] = useState('')
+  const [q, setQ] = useState('')
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [items, setItems] = useState<Prospect[]>([])
+  const [total, setTotal] = useState(0)
+  const [pageSize, setPageSize] = useState(50)
+  const [counts, setCounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('ALL')
-  const [search, setSearch] = useState('')
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState<Prospect | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const sp = new URLSearchParams()
+    if (status !== 'ALL') sp.set('status', status)
+    if (has) sp.set('has', has)
+    if (query) sp.set('q', query)
+    if (searchId) sp.set('searchId', searchId)
+    sp.set('page', String(page))
+    try {
+      const res = await fetch(`/api/admin/leads/prospects?${sp}`)
+      if (res.ok) {
+        const d = await res.json()
+        setItems(d.items)
+        setTotal(d.total)
+        setPageSize(d.pageSize)
+        setCounts(d.counts)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [status, has, query, searchId, page])
 
   useEffect(() => {
-    async function fetchLeads() {
-      try {
-        const res = await fetch('/api/admin/contact-submissions')
-        if (res.ok) {
-          const data = await res.json()
-          setLeads(Array.isArray(data.items) ? data.items : Array.isArray(data.submissions) ? data.submissions : Array.isArray(data) ? data : [])
-        }
-      } catch (error) {
-        console.error('Failed to fetch leads:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchLeads()
-  }, [])
+    load()
+  }, [load])
 
-  const filtered = leads.filter((lead) => {
-    if (filter !== 'ALL' && lead.status !== filter) return false
-    if (search) {
-      const q = search.toLowerCase()
-      return (
-        lead.name.toLowerCase().includes(q) ||
-        lead.email.toLowerCase().includes(q) ||
-        lead.company?.toLowerCase().includes(q) ||
-        lead.service?.toLowerCase().includes(q)
-      )
-    }
-    return true
-  })
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(q.trim())
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [q])
 
-  const counts = {
-    ALL: leads.length,
-    NEW: leads.filter((l) => l.status === 'NEW').length,
-    READ: leads.filter((l) => l.status === 'READ').length,
-    REPLIED: leads.filter((l) => l.status === 'REPLIED').length,
-    ARCHIVED: leads.filter((l) => l.status === 'ARCHIVED').length,
+  // If we arrived from a search, show everything that search found.
+  useEffect(() => {
+    if (searchId) setStatus('ALL')
+  }, [searchId])
+
+  const allChecked = items.length > 0 && items.every((p) => checked.has(p.id))
+
+  function toggle(id: string) {
+    setChecked((prev) => {
+      const n = new Set(prev)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
   }
 
-  async function updateStatus(id: string, status: string) {
+  async function bulk(action: 'approve' | 'reject' | 'reset' | 'do_not_contact', ids = Array.from(checked)) {
+    if (!ids.length) return
+    if (
+      action === 'do_not_contact' &&
+      !window.confirm(
+        `Add ${ids.length} lead${ids.length === 1 ? '' : 's'} to the do-not-contact list? They will never be messaged, and future searches will skip them.`
+      )
+    )
+      return
+    setBusy(true)
     try {
-      await fetch('/api/admin/contact-submissions', {
+      const res = await fetch('/api/admin/leads/prospects', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status }),
+        body: JSON.stringify({ ids, action }),
       })
-      setLeads((prev) =>
-        prev.map((l) => (l.id === id ? { ...l, status } : l))
-      )
-      if (selectedLead?.id === id) {
-        setSelectedLead((prev) => prev ? { ...prev, status } : null)
+      if (res.ok) {
+        setChecked(new Set())
+        setOpen(null)
+        await load()
       }
-    } catch (error) {
-      console.error('Failed to update status:', error)
+    } finally {
+      setBusy(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground"></div>
-      </div>
-    )
-  }
+  const pages = Math.max(1, Math.ceil(total / pageSize))
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">CRM &mdash; Leads</h1>
-        <p className="text-muted-foreground mt-1">Manage contact submissions and lead pipeline</p>
-      </div>
+    <div className="space-y-5">
+      {searchId && (
+        <div className="flex items-center justify-between rounded-lg border border-gold/40 bg-gold/5 px-4 py-2.5 text-sm">
+          <span className="text-foreground">Showing leads from one search.</span>
+          <button onClick={() => router.push('/admin/leads')} className="text-xs font-medium underline underline-offset-2">
+            Show all leads
+          </button>
+        </div>
+      )}
 
-      {/* Pipeline Tabs */}
       <div className="flex flex-wrap gap-2">
-        {Object.entries(counts).map(([key, count]) => (
+        {TABS.map((t) => (
           <button
-            key={key}
-            onClick={() => setFilter(key)}
-            className={`px-4 py-2 text-xs font-medium rounded-lg border transition-all ${
-              filter === key
-                ? 'bg-foreground/[0.06] text-foreground border-foreground/20'
-                : 'text-muted-foreground border-border hover:bg-muted'
+            key={t}
+            onClick={() => {
+              setStatus(t)
+              setPage(1)
+              setChecked(new Set())
+            }}
+            className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all ${
+              status === t
+                ? 'border-foreground/20 bg-foreground/[0.06] text-foreground'
+                : 'border-border text-muted-foreground hover:bg-muted'
             }`}
           >
-            {key === 'ALL' ? 'All' : statusConfig[key]?.label || key}
-            <span className="ml-2 text-[10px] opacity-60">{count}</span>
+            {t === 'ALL' ? 'All' : STATUS[t].label}
+            <span className="ml-2 text-[10px] opacity-60">{counts[t] ?? 0}</span>
           </button>
         ))}
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search leads by name, email, company..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 text-sm bg-card border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/20 focus:ring-1 focus:ring-gold/30"
-        />
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, email, phone, town or type…"
+            className="w-full rounded-lg border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none focus:ring-1 focus:ring-gold/30"
+          />
+        </div>
+        <select
+          value={has}
+          onChange={(e) => {
+            setHas(e.target.value)
+            setPage(1)
+          }}
+          className="rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground"
+          aria-label="Filter"
+        >
+          {FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* Layout: List + Detail */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        {/* Leads List */}
-        <div className="lg:col-span-2 space-y-2 max-h-[70vh] overflow-y-auto pr-1">
-          {filtered.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-40" />
-              <p>No leads found</p>
-            </div>
-          ) : (
-            filtered.map((lead) => {
-              const sc = statusConfig[lead.status] || statusConfig.NEW
-              const isSelected = selectedLead?.id === lead.id
-              return (
-                <button
-                  key={lead.id}
-                  onClick={() => setSelectedLead(lead)}
-                  className={`w-full text-left p-4 rounded-lg border transition-all ${
-                    isSelected
-                      ? 'border-foreground/20 bg-foreground/[0.03]'
-                      : 'border-border bg-card hover:bg-muted'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{lead.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{lead.email}</p>
-                      {lead.company && (
-                        <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                          <Building2 className="h-3 w-3" /> {lead.company}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-xs text-muted-foreground">
+          {checked.size ? `${checked.size} selected` : `${total} lead${total === 1 ? '' : 's'}`}
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <BulkButton disabled={busy || !checked.size} onClick={() => bulk('approve')} icon={<Check className="h-3.5 w-3.5" />}>
+            Approve
+          </BulkButton>
+          <BulkButton disabled={busy || !checked.size} onClick={() => bulk('reject')} icon={<X className="h-3.5 w-3.5" />}>
+            Not a fit
+          </BulkButton>
+          <BulkButton disabled={busy || !checked.size} onClick={() => bulk('reset')} icon={<RotateCcw className="h-3.5 w-3.5" />}>
+            Back to review
+          </BulkButton>
+          <BulkButton
+            danger
+            disabled={busy || !checked.size}
+            onClick={() => bulk('do_not_contact')}
+            icon={<Ban className="h-3.5 w-3.5" />}
+          >
+            Do not contact
+          </BulkButton>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="w-10 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all on this page"
+                    checked={allChecked}
+                    onChange={() => setChecked(allChecked ? new Set() : new Set(items.map((p) => p.id)))}
+                    className="h-4 w-4 accent-[hsl(var(--gold))]"
+                  />
+                </th>
+                <th className="px-4 py-3 font-medium">Business</th>
+                <th className="px-4 py-3 font-medium">Contact</th>
+                <th className="px-4 py-3 font-medium">Website</th>
+                <th className="px-4 py-3 font-medium">Rating</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="py-16 text-center">
+                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-16 text-center text-muted-foreground">
+                    <AlertCircle className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                    <p>No leads here yet.</p>
+                    <Link href="/admin/leads/find" className="mt-2 inline-block text-xs font-medium text-foreground underline underline-offset-2">
+                      Find leads
+                    </Link>
+                  </td>
+                </tr>
+              ) : (
+                items.map((p) => (
+                  <tr key={p.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setOpen(p)}>
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${p.name}`}
+                        checked={checked.has(p.id)}
+                        onChange={() => toggle(p.id)}
+                        className="h-4 w-4 accent-[hsl(var(--gold))]"
+                      />
+                    </td>
+                    <td className="max-w-[260px] px-4 py-3">
+                      <p className="truncate font-medium text-foreground">{p.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {[p.businessType, p.city].filter(Boolean).join(' · ')}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {p.email ? (
+                        <p className="flex items-center gap-1 text-foreground">
+                          <Mail className="h-3 w-3" /> {p.email}
+                        </p>
+                      ) : (
+                        <p className="text-muted-foreground">{p.emailCheckedAt || !p.hasWebsite ? 'No email found' : 'Checking…'}</p>
+                      )}
+                      {p.phone && (
+                        <p className="mt-0.5 flex items-center gap-1 text-muted-foreground">
+                          <Phone className="h-3 w-3" /> {p.phone}
                         </p>
                       )}
-                    </div>
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded border ${sc.bg} ${sc.color} ${sc.border}`}>
-                      {sc.label}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    {new Date(lead.createdAt).toLocaleDateString()}
-                  </p>
-                </button>
-              )
-            })
-          )}
-        </div>
-
-        {/* Detail Panel */}
-        <div className="lg:col-span-3">
-          {selectedLead ? (
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-              <div className="p-5 border-b border-border">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-foreground">{selectedLead.name}</h3>
-                    <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Mail className="h-3.5 w-3.5" /> {selectedLead.email}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {p.hasWebsite ? (
+                        <span className="text-muted-foreground">Has website</span>
+                      ) : (
+                        <span className="rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 font-medium text-foreground">
+                          No website
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {p.rating != null ? (
+                        <span className="flex items-center gap-1">
+                          <Star className="h-3 w-3 fill-gold text-gold" /> {p.rating.toFixed(1)}
+                          {p.reviewCount != null && <span className="opacity-60">({p.reviewCount})</span>}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`whitespace-nowrap rounded border px-2 py-0.5 text-[10px] font-medium ${STATUS[p.status]?.cls}`}>
+                        {STATUS[p.status]?.label ?? p.status}
                       </span>
-                      {selectedLead.phone && (
-                        <span className="flex items-center gap-1">
-                          <Phone className="h-3.5 w-3.5" /> {selectedLead.phone}
-                        </span>
-                      )}
-                      {selectedLead.company && (
-                        <span className="flex items-center gap-1">
-                          <Building2 className="h-3.5 w-3.5" /> {selectedLead.company}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    {selectedLead.status === 'NEW' && (
-                      <button
-                        onClick={() => updateStatus(selectedLead.id, 'READ')}
-                        className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg hover:bg-muted transition-all"
-                        title="Mark as Read"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => updateStatus(selectedLead.id, 'REPLIED')}
-                      className="p-2 text-muted-foreground hover:text-muted-foreground border border-border rounded-lg hover:bg-emerald-50 transition-all"
-                      title="Mark as Replied"
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => updateStatus(selectedLead.id, 'ARCHIVED')}
-                      className="p-2 text-muted-foreground hover:text-foreground/80 border border-border rounded-lg hover:bg-muted transition-all"
-                      title="Archive"
-                    >
-                      <Archive className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {selectedLead.service && (
-                <div className="px-5 py-3 border-b border-border bg-card">
-                  <span className="text-xs text-muted-foreground">Service Interest:</span>
-                  <span className="text-sm text-foreground ml-2">{selectedLead.service}</span>
-                </div>
+                    </td>
+                  </tr>
+                ))
               )}
-
-              <div className="p-5">
-                <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Message</h4>
-                <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">{selectedLead.message}</p>
-              </div>
-
-              <div className="px-5 py-3 border-t border-border bg-card">
-                <span className="text-xs text-muted-foreground">
-                  Submitted {new Date(selectedLead.createdAt).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-border bg-card flex items-center justify-center min-h-[400px]">
-              <div className="text-center text-muted-foreground">
-                <Mail className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">Select a lead to view details</p>
-              </div>
-            </div>
-          )}
+            </tbody>
+          </table>
         </div>
       </div>
+
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-2 text-xs">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+            className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-muted-foreground">
+            Page {page} of {pages}
+          </span>
+          <button
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+            className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {open && <Drawer prospect={open} busy={busy} onClose={() => setOpen(null)} onAction={(a) => bulk(a, [open.id])} onSaved={load} />}
     </div>
+  )
+}
+
+function BulkButton({
+  children,
+  icon,
+  danger,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon: React.ReactNode; danger?: boolean }) {
+  return (
+    <button
+      {...rest}
+      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-40 ${
+        danger ? 'border-red-500/30 text-red-600 hover:bg-red-500/10' : 'border-border text-foreground hover:bg-muted'
+      }`}
+    >
+      {icon} {children}
+    </button>
+  )
+}
+
+function Drawer({
+  prospect,
+  busy,
+  onClose,
+  onAction,
+  onSaved,
+}: {
+  prospect: Prospect
+  busy: boolean
+  onClose: () => void
+  onAction: (a: 'approve' | 'reject' | 'reset' | 'do_not_contact') => void
+  onSaved: () => void
+}) {
+  const [email, setEmail] = useState(prospect.email ?? '')
+  const [phone, setPhone] = useState(prospect.phone ?? '')
+  const [notes, setNotes] = useState(prospect.notes ?? '')
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const locked = prospect.status === 'DO_NOT_CONTACT' || prospect.status === 'CONVERTED'
+
+  async function save() {
+    setSaving(true)
+    setErr(null)
+    try {
+      const res = await fetch(`/api/admin/leads/prospects/${prospect.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email || null, phone: phone || null, notes: notes || null }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || 'Could not save')
+      onSaved()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not save')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const field =
+    'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-foreground/20 focus:outline-none focus:ring-1 focus:ring-gold/30'
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-foreground/20" onClick={onClose}>
+      <aside
+        className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-card p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={prospect.name}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl text-foreground">{prospect.name}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{prospect.businessType}</p>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted" aria-label="Close">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-2 text-sm">
+          {prospect.address && (
+            <p className="flex gap-2 text-muted-foreground">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {prospect.address}
+            </p>
+          )}
+          {prospect.website ? (
+            <a href={prospect.website} target="_blank" rel="noopener noreferrer" className="flex gap-2 text-foreground underline-offset-2 hover:underline">
+              <Globe className="mt-0.5 h-4 w-4 shrink-0" /> {prospect.website.replace(/^https?:\/\//, '')}
+            </a>
+          ) : (
+            <p className="flex gap-2 font-medium text-foreground">
+              <Globe className="mt-0.5 h-4 w-4 shrink-0" /> No website listed
+            </p>
+          )}
+          {prospect.googleMapsUrl && (
+            <a href={prospect.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="flex gap-2 text-muted-foreground hover:text-foreground">
+              <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" /> View on Google Maps
+            </a>
+          )}
+        </div>
+
+        <div className="mt-6 space-y-3">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground" htmlFor="p-email">Email</label>
+            <input id="p-email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} disabled={locked} />
+            {prospect.emailSourceUrl && (
+              <p className="text-[11px] text-muted-foreground">Source: {prospect.emailSourceUrl}</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground" htmlFor="p-phone">Phone</label>
+            <input id="p-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} disabled={locked} />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground" htmlFor="p-notes">Notes</label>
+            <textarea id="p-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+          </div>
+          {err && <p className="text-xs text-red-600">{err}</p>}
+          <button
+            onClick={save}
+            disabled={saving}
+            className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
+          >
+            {saving ? 'Saving…' : 'Save details'}
+          </button>
+        </div>
+
+        <div className="mt-8 border-t border-border pt-5">
+          <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Review</p>
+          {locked ? (
+            <p className="text-sm text-muted-foreground">
+              {prospect.status === 'CONVERTED' ? 'This lead is now a client.' : 'This lead is on the do-not-contact list.'}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button
+                disabled={busy}
+                onClick={() => onAction('approve')}
+                className="flex items-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background disabled:opacity-40"
+              >
+                <Check className="h-3.5 w-3.5" /> Approve for campaigns
+              </button>
+              <BulkButton disabled={busy} onClick={() => onAction('reject')} icon={<X className="h-3.5 w-3.5" />}>
+                Not a fit
+              </BulkButton>
+              <BulkButton danger disabled={busy} onClick={() => onAction('do_not_contact')} icon={<Ban className="h-3.5 w-3.5" />}>
+                Do not contact
+              </BulkButton>
+            </div>
+          )}
+          <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+            Found via Google Maps{prospect.emailSourceUrl ? ' and the business’s own website' : ''} on{' '}
+            {new Date(prospect.createdAt).toLocaleDateString()}. Outreach messages will say where we found these details.
+          </p>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+export default function LeadBoardPage() {
+  return (
+    <Suspense fallback={<Loader2 className="mx-auto mt-16 h-6 w-6 animate-spin text-muted-foreground" />}>
+      <Board />
+    </Suspense>
   )
 }

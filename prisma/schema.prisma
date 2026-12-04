@@ -108,42 +108,42 @@ enum PageStatus {
 }
 
 model User {
-  id                String      @id @default(cuid())
-  email             String      @unique
-  passwordHash      String
-  firstName         String
-  lastName          String
-  phone             String?
-  emailVerified     Boolean     @default(false)
-  emailVerifyToken  String?
-  passwordResetToken String?
+  id                   String     @id @default(cuid())
+  email                String     @unique
+  passwordHash         String
+  firstName            String
+  lastName             String
+  phone                String?
+  emailVerified        Boolean    @default(false)
+  emailVerifyToken     String?
+  passwordResetToken   String?
   passwordResetExpires DateTime?
-  status            UserStatus  @default(PENDING)
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  status               UserStatus @default(PENDING)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
-  userRoles         UserRole[]
-  companyUsers      CompanyUser[]
-  ticketMessages    TicketMessage[]
-  createdTickets    Ticket[]        @relation("TicketCreator")
-  assignedTickets   Ticket[]        @relation("TicketAssignee")
-  managedProjects   Project[]       @relation("ProjectManager")
-  auditLogs         AuditLog[]
-  notificationLogs  NotificationLog[]
-  uploadedMedia     Media[]           @relation("MediaUploader")
-  revisions         Revision[]        @relation("RevisionAuthor")
-  refreshTokens     RefreshToken[]
-  devices           Device[]
+  userRoles               UserRole[]
+  companyUsers            CompanyUser[]
+  ticketMessages          TicketMessage[]
+  createdTickets          Ticket[]                 @relation("TicketCreator")
+  assignedTickets         Ticket[]                 @relation("TicketAssignee")
+  managedProjects         Project[]                @relation("ProjectManager")
+  auditLogs               AuditLog[]
+  notificationLogs        NotificationLog[]
+  uploadedMedia           Media[]                  @relation("MediaUploader")
+  revisions               Revision[]               @relation("RevisionAuthor")
+  refreshTokens           RefreshToken[]
+  devices                 Device[]
   notificationPreferences NotificationPreference[]
-  apiKeys             ApiKey[]          @relation("ApiKeyCreator")
+  apiKeys                 ApiKey[]                 @relation("ApiKeyCreator")
 
   @@index([email])
 }
 
 model Role {
-  id        String     @id @default(cuid())
-  name      RoleName   @unique
-  createdAt DateTime   @default(now())
+  id        String   @id @default(cuid())
+  name      RoleName @unique
+  createdAt DateTime @default(now())
 
   userRoles UserRole[]
 }
@@ -161,20 +161,20 @@ model UserRole {
 }
 
 model Company {
-  id          String   @id @default(cuid())
-  name        String
-  email       String?
-  phone       String?
-  address     String?
-  website     String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  companyUsers CompanyUser[]
-  projects     Project[]
-  invoices     Invoice[]
-  subscriptions Subscription[]
-  tickets      Ticket[]
+  companyUsers      CompanyUser[]
+  projects          Project[]
+  invoices          Invoice[]
+  subscriptions     Subscription[]
+  tickets           Ticket[]
   recurringInvoices RecurringInvoice[]
 }
 
@@ -192,34 +192,34 @@ model CompanyUser {
 }
 
 model Service {
-  id          String      @id @default(cuid())
+  id          String   @id @default(cuid())
   name        String
-  slug        String      @unique
+  slug        String   @unique
   description String?
-  isActive    Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  plans       Plan[]
-  addOns      AddOn[]
+  plans        Plan[]
+  addOns       AddOn[]
   invoiceItems InvoiceItem[]
 }
 
 model Plan {
-  id           String      @id @default(cuid())
+  id           String        @id @default(cuid())
   serviceId    String
   name         String
   description  String?
-  priceMin     Decimal     @db.Decimal(10, 2)
-  priceMax     Decimal     @db.Decimal(10, 2)
+  priceMin     Decimal       @db.Decimal(10, 2)
+  priceMax     Decimal       @db.Decimal(10, 2)
   productType  ProductType
   billingCycle BillingCycle?
   features     String[]
-  isActive     Boolean     @default(true)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
-  service       Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  service       Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   invoiceItems  InvoiceItem[]
   subscriptions Subscription[]
 }
@@ -239,29 +239,29 @@ model AddOn {
 }
 
 model Invoice {
-  id            String        @id @default(cuid())
-  invoiceNumber String        @unique
-  companyId     String
-  subtotal      Decimal       @db.Decimal(10, 2)
-  tax           Decimal       @db.Decimal(10, 2) @default(0)
-  discount      Decimal       @db.Decimal(10, 2) @default(0)
-  total         Decimal       @db.Decimal(10, 2)
-  amountPaid    Decimal       @db.Decimal(10, 2) @default(0)
-  currency      String        @default("GHS")
-  status        InvoiceStatus @default(DRAFT)
-  dueDate       DateTime?
-  paidAt        DateTime?
-  notes         String?
-  lateFeePercent Decimal?     @db.Decimal(5, 2)
-  lateFeeApplied Decimal?     @db.Decimal(10, 2)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  invoiceNumber  String        @unique
+  companyId      String
+  subtotal       Decimal       @db.Decimal(10, 2)
+  tax            Decimal       @default(0) @db.Decimal(10, 2)
+  discount       Decimal       @default(0) @db.Decimal(10, 2)
+  total          Decimal       @db.Decimal(10, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(10, 2)
+  currency       String        @default("GHS")
+  status         InvoiceStatus @default(DRAFT)
+  dueDate        DateTime?
+  paidAt         DateTime?
+  notes          String?
+  lateFeePercent Decimal?      @db.Decimal(5, 2)
+  lateFeeApplied Decimal?      @db.Decimal(10, 2)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  items        InvoiceItem[]
-  transactions Transaction[]
-  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
-  subscriptionId String?
+  company            Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items              InvoiceItem[]
+  transactions       Transaction[]
+  subscription       Subscription?     @relation(fields: [subscriptionId], references: [id])
+  subscriptionId     String?
   recurringInvoice   RecurringInvoice? @relation(fields: [recurringInvoiceId], references: [id])
   recurringInvoiceId String?
 
@@ -270,26 +270,26 @@ model Invoice {
 }
 
 model RecurringInvoice {
-  id            String          @id @default(cuid())
-  companyId     String
-  name          String
-  description   String?
-  cycle         RecurrenceCycle
-  startDate     DateTime
-  endDate       DateTime?
-  nextIssueDate DateTime
-  lastIssuedAt  DateTime?
-  dueDays       Int             @default(14)
-  isActive      Boolean         @default(true)
-  subtotal      Decimal         @db.Decimal(10, 2)
-  tax           Decimal         @db.Decimal(10, 2) @default(0)
-  discount      Decimal         @db.Decimal(10, 2) @default(0)
-  total         Decimal         @db.Decimal(10, 2)
-  currency      String          @default("GHS")
-  lateFeePercent Decimal?       @db.Decimal(5, 2)
-  templateJson  Json?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id             String          @id @default(cuid())
+  companyId      String
+  name           String
+  description    String?
+  cycle          RecurrenceCycle
+  startDate      DateTime
+  endDate        DateTime?
+  nextIssueDate  DateTime
+  lastIssuedAt   DateTime?
+  dueDays        Int             @default(14)
+  isActive       Boolean         @default(true)
+  subtotal       Decimal         @db.Decimal(10, 2)
+  tax            Decimal         @default(0) @db.Decimal(10, 2)
+  discount       Decimal         @default(0) @db.Decimal(10, 2)
+  total          Decimal         @db.Decimal(10, 2)
+  currency       String          @default("GHS")
+  lateFeePercent Decimal?        @db.Decimal(5, 2)
+  templateJson   Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   invoices Invoice[]
@@ -317,17 +317,17 @@ model InvoiceItem {
 }
 
 model Transaction {
-  id              String        @id @default(cuid())
-  invoiceId       String
-  flutterwaveRef  String?       @unique
-  txRef           String        @unique
-  amount          Decimal       @db.Decimal(10, 2)
-  currency        String        @default("GHS")
-  status          PaymentStatus @default(PENDING)
-  paymentMethod   String?
-  rawPayload      Json?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  invoiceId      String
+  flutterwaveRef String?       @unique
+  txRef          String        @unique
+  amount         Decimal       @db.Decimal(10, 2)
+  currency       String        @default("GHS")
+  status         PaymentStatus @default(PENDING)
+  paymentMethod  String?
+  rawPayload     Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
@@ -336,16 +336,16 @@ model Transaction {
 }
 
 model Subscription {
-  id              String             @id @default(cuid())
-  companyId       String
-  planId          String
-  status          SubscriptionStatus @default(ACTIVE)
+  id                 String             @id @default(cuid())
+  companyId          String
+  planId             String
+  status             SubscriptionStatus @default(ACTIVE)
   currentPeriodStart DateTime
   currentPeriodEnd   DateTime
-  cancelledAt     DateTime?
-  endedAt         DateTime?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  cancelledAt        DateTime?
+  endedAt            DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   plan     Plan      @relation(fields: [planId], references: [id])
@@ -367,8 +367,8 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  manager    User?       @relation("ProjectManager", fields: [managerId], references: [id])
+  company    Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manager    User?         @relation("ProjectManager", fields: [managerId], references: [id])
   milestones Milestone[]
   files      ProjectFile[]
 
@@ -467,14 +467,14 @@ model NotificationLog {
 }
 
 model NewsletterSubscriber {
-  id              String    @id @default(cuid())
-  email           String    @unique
-  isConfirmed     Boolean   @default(false)
-  confirmToken    String?   @unique
-  unsubscribeToken String?  @unique
-  subscribedAt    DateTime  @default(now())
-  confirmedAt     DateTime?
-  unsubscribedAt  DateTime?
+  id               String    @id @default(cuid())
+  email            String    @unique
+  isConfirmed      Boolean   @default(false)
+  confirmToken     String?   @unique
+  unsubscribeToken String?   @unique
+  subscribedAt     DateTime  @default(now())
+  confirmedAt      DateTime?
+  unsubscribedAt   DateTime?
 
   @@index([email])
 }
@@ -502,12 +502,12 @@ model AuditLog {
 // =======================
 
 model Menu {
-  id        String     @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
-  location  String     @unique // e.g., "header", "footer", "sidebar"
-  isActive  Boolean    @default(true)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  location  String   @unique // e.g., "header", "footer", "sidebar"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   items MenuItem[]
 }
@@ -562,7 +562,7 @@ model PageSection {
   blockType String?
   data      Json?
   // Legacy fields (kept for back-compat with pre-Sprint-3 seed data):
-  key       String?  // optional anchor/slug for the section
+  key       String? // optional anchor/slug for the section
   title     String?
   content   String?  @db.Text
   dataJson  Json?
@@ -578,12 +578,12 @@ model PageSection {
 }
 
 model BlogCategory {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  slug      String     @unique
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
   description String?
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   posts BlogPost[]
 }
@@ -620,10 +620,10 @@ model BlogPost {
 model IntegrationProvider {
   id          String              @id @default(cuid())
   category    IntegrationCategory
-  provider    String              // e.g., "flutterwave", "paystack", "stripe", "mnotify", "twilio", "smtp", "sendgrid"
-  name        String              // Display name
+  provider    String // e.g., "flutterwave", "paystack", "stripe", "mnotify", "twilio", "smtp", "sendgrid"
+  name        String // Display name
   description String?
-  config      Json                // API keys, endpoints, etc (should be encrypted in production)
+  config      Json // API keys, endpoints, etc (should be encrypted in production)
   isActive    Boolean             @default(false)
   isDefault   Boolean             @default(false)
   testMode    Boolean             @default(true)
@@ -719,6 +719,7 @@ model MarketingServiceOnCaseStudy {
   caseStudyId String
   service     MarketingService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   caseStudy   CaseStudy        @relation(fields: [caseStudyId], references: [id], onDelete: Cascade)
+
   @@id([serviceId, caseStudyId])
 }
 
@@ -727,6 +728,7 @@ model MarketingServiceOnPortfolio {
   portfolioId String
   service     MarketingService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   portfolio   Portfolio        @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
   @@id([serviceId, portfolioId])
 }
 
@@ -874,7 +876,7 @@ model MediaFolder {
   name      String
   slug      String
   parentId  String?
-  path      String   // denormalized: "/marketing/blog"
+  path      String // denormalized: "/marketing/blog"
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -897,14 +899,14 @@ model Media {
   altText      String?
   caption      String?
   folderId     String?
-  variants     Json?    // { thumb, sm, md, lg, original } -> { url, width, height }
+  variants     Json? // { thumb, sm, md, lg, original } -> { url, width, height }
   hash         String   @unique // sha256 for dedupe
   uploadedById String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  folder     MediaFolder?  @relation(fields: [folderId], references: [id])
-  uploadedBy User          @relation("MediaUploader", fields: [uploadedById], references: [id])
+  folder     MediaFolder? @relation(fields: [folderId], references: [id])
+  uploadedBy User         @relation("MediaUploader", fields: [uploadedById], references: [id])
   usages     MediaUsage[]
 
   @@index([folderId])
@@ -915,9 +917,9 @@ model Media {
 model MediaUsage {
   id         String   @id @default(cuid())
   mediaId    String
-  entityType String   // "Page", "BlogPost", "CaseStudy", ...
+  entityType String // "Page", "BlogPost", "CaseStudy", ...
   entityId   String
-  field      String   // "featuredImage", "gallery[2]", "sections[hero].bgImage"
+  field      String // "featuredImage", "gallery[2]", "sections[hero].bgImage"
   createdAt  DateTime @default(now())
 
   media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
@@ -930,10 +932,10 @@ model MediaUsage {
 
 model Revision {
   id         String   @id @default(cuid())
-  entityType String   // "Page" | "BlogPost" | "CaseStudy" | ...
+  entityType String // "Page" | "BlogPost" | "CaseStudy" | ...
   entityId   String
-  data       Json     // full snapshot of the entity at save time
-  message    String?  // optional commit-style note
+  data       Json // full snapshot of the entity at save time
+  message    String? // optional commit-style note
   authorId   String
   createdAt  DateTime @default(now())
 
@@ -964,14 +966,14 @@ model ScheduledJob {
 // ---- Webhooks ----
 
 model Webhook {
-  id        String   @id @default(cuid())
-  name      String
-  targetUrl String
-  secretHash String  // bcrypt/sha256 of the secret; shown once on creation
-  events    String[] // "content.published", "content.updated", "content.deleted", "media.uploaded", "contact.submitted", ...
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  targetUrl  String
+  secretHash String // bcrypt/sha256 of the secret; shown once on creation
+  events     String[] // "content.published", "content.updated", "content.deleted", "media.uploaded", "contact.submitted", ...
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   deliveries WebhookDelivery[]
 }
@@ -997,24 +999,24 @@ model WebhookDelivery {
 // ---- Site Settings (singleton) ----
 
 model SiteSettings {
-  id               String   @id @default("singleton")
-  siteName         String   @default("McAforo")
-  tagline          String?
-  contactEmail     String   @default("hello@mcaforo.com")
-  contactPhone     String?
-  address          String?
-  socials          Json?    // { linkedin, twitter, facebook, instagram, youtube }
-  logo             String?
-  logoDark         String?
-  favicon          String?
-  ogDefaultImage   String?
-  footerHtml       String?  @db.Text
-  gtmId            String?
-  gaMeasurementId  String?
-  noindexAll       Boolean  @default(false)
-  maintenanceMode  Boolean  @default(false)
-  robotsExtra      String?  @db.Text
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default("singleton")
+  siteName        String   @default("McAforo")
+  tagline         String?
+  contactEmail    String   @default("hello@mcaforo.com")
+  contactPhone    String?
+  address         String?
+  socials         Json? // { linkedin, twitter, facebook, instagram, youtube }
+  logo            String?
+  logoDark        String?
+  favicon         String?
+  ogDefaultImage  String?
+  footerHtml      String?  @db.Text
+  gtmId           String?
+  gaMeasurementId String?
+  noindexAll      Boolean  @default(false)
+  maintenanceMode Boolean  @default(false)
+  robotsExtra     String?  @db.Text
+  updatedAt       DateTime @updatedAt
 }
 
 // ---- Redirects ----
@@ -1065,18 +1067,18 @@ enum DevicePlatform {
 }
 
 model RefreshToken {
-  id             String    @id @default(cuid())
-  userId         String
-  tokenHash      String    @unique
-  deviceId       String?
-  familyId       String
-  rotatedFromId  String?
-  expiresAt      DateTime
-  revokedAt      DateTime?
-  reusedAt       DateTime?
-  createdAt      DateTime  @default(now())
-  userAgent      String?   @db.Text
-  ipAddress      String?
+  id            String    @id @default(cuid())
+  userId        String
+  tokenHash     String    @unique
+  deviceId      String?
+  familyId      String
+  rotatedFromId String?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  reusedAt      DateTime?
+  createdAt     DateTime  @default(now())
+  userAgent     String?   @db.Text
+  ipAddress     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1086,18 +1088,18 @@ model RefreshToken {
 }
 
 model Device {
-  id              String         @id @default(cuid())
-  userId          String
-  deviceId        String
-  platform        DevicePlatform
-  pushToken       String?
-  appVersion      String?
-  osVersion       String?
-  model           String?
-  locale          String?
-  lastSeenAt      DateTime       @default(now())
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id         String         @id @default(cuid())
+  userId     String
+  deviceId   String
+  platform   DevicePlatform
+  pushToken  String?
+  appVersion String?
+  osVersion  String?
+  model      String?
+  locale     String?
+  lastSeenAt DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1150,26 +1152,26 @@ enum ApplicationStatus {
 }
 
 model JobListing {
-  id            String      @id @default(cuid())
-  slug          String      @unique
-  title         String
-  department    String
-  location      String
-  type          JobType     @default(FULL_TIME)
-  description   String      @db.Text
-  requirements  String[]
-  benefits      String[]
-  salaryMin     Decimal?    @db.Decimal(10, 2)
-  salaryMax     Decimal?    @db.Decimal(10, 2)
-  currency      String      @default("GHS")
-  status        JobStatus   @default(DRAFT)
-  isFeatured    Boolean     @default(false)
-  publishedAt   DateTime?
-  closesAt      DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  title        String
+  department   String
+  location     String
+  type         JobType   @default(FULL_TIME)
+  description  String    @db.Text
+  requirements String[]
+  benefits     String[]
+  salaryMin    Decimal?  @db.Decimal(10, 2)
+  salaryMax    Decimal?  @db.Decimal(10, 2)
+  currency     String    @default("GHS")
+  status       JobStatus @default(DRAFT)
+  isFeatured   Boolean   @default(false)
+  publishedAt  DateTime?
+  closesAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  applications  JobApplication[]
+  applications JobApplication[]
 
   @@index([status])
   @@index([department])
@@ -1187,10 +1189,10 @@ model JobApplication {
   coverLetter   String?           @db.Text
   linkedinUrl   String?
   portfolioUrl  String?
-  experience    Int?              // years
+  experience    Int? // years
   status        ApplicationStatus @default(RECEIVED)
   notes         String?           @db.Text
-  rating        Int?              // 1-5 internal score
+  rating        Int? // 1-5 internal score
   interviewDate DateTime?
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
@@ -1221,7 +1223,7 @@ model ApiKey {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  createdBy   User?     @relation("ApiKeyCreator", fields: [createdById], references: [id])
+  createdBy User? @relation("ApiKeyCreator", fields: [createdById], references: [id])
 
   @@index([prefix])
 }
@@ -1244,17 +1246,105 @@ enum InquiryStatus {
 }
 
 model InvestorInquiry {
-  id            String        @id @default(cuid())
-  type          InquiryType   @default(INVESTOR)
-  name          String
-  email         String
-  company       String?
-  phone         String?
-  message       String        @db.Text
-  status        InquiryStatus @default(NEW)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id        String        @id @default(cuid())
+  type      InquiryType   @default(INVESTOR)
+  name      String
+  email     String
+  company   String?
+  phone     String?
+  message   String        @db.Text
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   @@index([type])
   @@index([status])
+}
+
+// =======================
+// LEADS & OUTREACH CRM (Phase 1: lead finder)
+// =======================
+
+enum ProspectStatus {
+  NEW // found by a search, waiting for review
+  APPROVED // reviewed, OK to include in campaigns
+  REJECTED // not a fit
+  CONTACTED // at least one campaign message sent
+  INTERESTED // clicked "I'm interested" / replied positively
+  CONVERTED // became a client (Company created)
+  DO_NOT_CONTACT // opted out or manually blocked; never message again
+}
+
+enum LeadSearchStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// One run of the lead finder: "<business type> in <location>" for a service.
+model LeadSearch {
+  id           String           @id @default(cuid())
+  location     String
+  businessType String
+  service      String // MarketingService slug we would pitch
+  query        String // the exact text sent to the search provider
+  provider     String           @default("google_places")
+  status       LeadSearchStatus @default(RUNNING)
+  resultCount  Int              @default(0)
+  newCount     Int              @default(0)
+  error        String?          @db.Text
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  prospects Prospect[]
+
+  @@index([createdAt])
+}
+
+/// A prospective client found by the lead finder (not a contact-form enquiry).
+model Prospect {
+  id             String         @id @default(cuid())
+  name           String
+  businessType   String?
+  address        String?
+  city           String?
+  region         String?
+  country        String?
+  phone          String? // E.164-ish, digits with leading +
+  email          String?
+  emailSourceUrl String? // page the email was found on (Data Protection Act: record the source)
+  emailCheckedAt DateTime?
+  website        String?
+  hasWebsite     Boolean        @default(false)
+  googlePlaceId  String?        @unique
+  googleMapsUrl  String?
+  rating         Float?
+  reviewCount    Int?
+  service        String // MarketingService slug to pitch
+  source         String         @default("google_places")
+  status         ProspectStatus @default(NEW)
+  notes          String?        @db.Text
+  searchId       String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  search LeadSearch? @relation(fields: [searchId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([phone])
+  @@index([service])
+}
+
+/// Permanent do-not-contact list. Checked before any lead is added or messaged.
+model Suppression {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  phone     String?  @unique
+  reason    String // e.g. "unsubscribed", "manual", "bounced", "complaint"
+  source    String? // e.g. "email link", "sms STOP", "admin"
+  createdAt DateTime @default(now())
 }
