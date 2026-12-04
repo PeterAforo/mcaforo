@@ -23,7 +23,15 @@ function getIcon(name: string) {
   return icons[name] || icons.Package
 }
 
-export function ProductsList({ products }: { products: Product[] }) {
+export function ProductsList({
+  products,
+  demoLabel = 'Request Demo',
+  liveDemoLabel = 'Live Demo',
+}: {
+  products: Product[]
+  demoLabel?: string
+  liveDemoLabel?: string
+}) {
   if (products.length === 0) {
     return (
       <section className="py-20 bg-background">
@@ -118,7 +126,7 @@ export function ProductsList({ products }: { products: Product[] }) {
                       className="group relative inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-primary-foreground rounded-full overflow-hidden transition-all hover:shadow-lg"
                     >
                       <div className="absolute inset-0 bg-primary" />
-                      <span className="relative z-10">Request Demo</span>
+                      <span className="relative z-10">{demoLabel}</span>
                       <ArrowRight className="relative z-10 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Link>
                     {product.demoUrl && (
@@ -127,7 +135,7 @@ export function ProductsList({ products }: { products: Product[] }) {
                         target="_blank"
                         className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-foreground border border-border bg-secondary rounded-full hover:bg-secondary transition-all"
                       >
-                        Live Demo
+                        {liveDemoLabel}
                       </Link>
                     )}
                   </div>

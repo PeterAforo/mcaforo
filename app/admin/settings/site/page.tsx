@@ -125,6 +125,16 @@ export default function SiteSettingsPage() {
             <Field label="Phone">
               <Input value={data.contactPhone ?? ''} onChange={(e) => set('contactPhone', e.target.value)} />
             </Field>
+            <Field label="WhatsApp link" className="sm:col-span-2">
+              <Input
+                placeholder="https://wa.me/233XXXXXXXXX"
+                value={data.socials?.whatsapp ?? ''}
+                onChange={(e) => set('socials', { ...(data.socials ?? {}), whatsapp: e.target.value })}
+              />
+              <p className="mt-1 text-xs text-muted-foreground normal-case">
+                Used by every WhatsApp button on the website. Phone, email and address here appear in the footer and on the Contact and About pages.
+              </p>
+            </Field>
             <Field label="Address" className="sm:col-span-2">
               <Textarea rows={2} value={data.address ?? ''} onChange={(e) => set('address', e.target.value)} />
             </Field>

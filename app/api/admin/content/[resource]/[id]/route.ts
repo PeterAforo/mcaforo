@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidateTag } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 import { prisma } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-auth'
@@ -57,6 +57,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       data: parsed.data as object,
     })
     revalidateTag(cfg.cacheTag, 'default')
+    // Marketing pages read some collections without tags; refresh them too.
+    revalidatePath('/', 'layout')
     await recordAudit(
       auditContextFromSession(auth.session, { headers: req.headers }),
       {
@@ -91,6 +93,8 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   if (!before) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   await del.delete({ where: { id } })
   revalidateTag(cfg.cacheTag, 'default')
+  // Marketing pages read some collections without tags; refresh them too.
+  revalidatePath('/', 'layout')
   await recordAudit(
     auditContextFromSession(auth.session, { headers: req.headers }),
     {

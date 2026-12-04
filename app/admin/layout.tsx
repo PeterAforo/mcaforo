@@ -36,6 +36,7 @@ import {
   Search,
   ExternalLink,
   KeyRound,
+  Type,
 } from 'lucide-react'
 
 import { CommandPalette } from '@/components/admin/CommandPalette'
@@ -106,6 +107,7 @@ const navGroups: NavGroup[] = [
     id: 'website',
     label: 'Website',
     items: [
+      { href: '/admin/site-content', label: 'Page text & images', icon: Type },
       { href: '/admin/cms', label: 'Pages', icon: Layout },
       { href: '/admin/blog', label: 'Blog', icon: Newspaper },
       { href: '/admin/media', label: 'Media library', icon: ImageIcon },

@@ -4,34 +4,10 @@ import type { ComponentType, ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
+import { Sparkles } from 'lucide-react'
+import { useSiteContent } from '@/components/providers/site-content-provider'
 
-export const AUTH_PHOTOS = {
-  classroom: {
-    src: 'https://images.unsplash.com/photo-1627423896085-e3e694d88e40?w=2000&q=80&auto=format&fit=crop',
-    alt: 'Students in a Ghanaian classroom raising their hands',
-    position: 'object-center',
-    mobilePosition: 'object-[center_35%]',
-  },
-  friends: {
-    src: 'https://images.unsplash.com/photo-1584012961505-507d844cc8a0?w=2000&q=80&auto=format&fit=crop',
-    alt: 'Two smiling young Ghanaian women',
-    position: 'object-[56%_center]',
-    mobilePosition: 'object-[center_30%]',
-  },
-  student: {
-    src: 'https://images.unsplash.com/photo-1744809448493-448812255e4d?w=1600&q=80&auto=format&fit=crop',
-    alt: 'A smiling Ghanaian schoolboy in uniform',
-    position: 'object-[center_30%]',
-    mobilePosition: 'object-[center_25%]',
-  },
-} as const
-
-export type AuthPhoto = keyof typeof AUTH_PHOTOS
-
-export interface AuthChip {
-  label: string
-  Icon: ComponentType<{ className?: string }>
-}
+export type AuthPage = 'login' | 'signup' | 'forgot' | 'reset'
 
 const OVERLAY =
   'bg-[linear-gradient(to_top_right,rgba(15,21,34,0.92)_0%,rgba(15,21,34,0.7)_45%,rgba(15,21,34,0.35)_100%)]'
@@ -83,38 +59,52 @@ function KenBurns({ reduce, children }: { reduce: boolean | null; children: Reac
   )
 }
 
+type ChipIcon = ComponentType<{ className?: string }>
+
 interface AuthShellProps {
-  eyebrow: string
-  headline: string
-  description: string
-  /** Short line shown on the mobile photo banner. */
-  mobileHeadline: string
-  photo?: AuthPhoto
-  chips?: AuthChip[]
+  /** Which sign-in page this is; its text and photo come from Admin > Page text & images. */
+  page: AuthPage
+  /** Icons for the floating labels on the photo, in order. */
+  chipIcons?: ChipIcon[]
   /** Link shown at the top right of the form column. */
   topRight?: ReactNode
   children: ReactNode
 }
 
-export function AuthShell({
-  eyebrow,
-  headline,
-  description,
-  mobileHeadline,
-  photo = 'classroom',
-  chips = [],
-  topRight,
-  children,
-}: AuthShellProps) {
+export function AuthShell({ page, chipIcons = [], topRight, children }: AuthShellProps) {
+  const content = useSiteContent('auth')[page] as {
+    eyebrow: string
+    headline: string
+    description: string
+    mobileHeadline: string
+    image: string
+    imageAlt: string
+    imageFocus: string
+    mobileFocus: string
+    chips?: string[]
+  }
+  const { eyebrow, headline, description, mobileHeadline } = content
+  const chips = (content.chips ?? [])
+    .filter((label) => label.trim() !== '')
+    .map((label, i) => ({ label, Icon: chipIcons[i] ?? Sparkles }))
   const reduce = useReducedMotion()
-  const p = AUTH_PHOTOS[photo]
 
   return (
     <div className="theme-light grid min-h-dvh bg-background text-foreground lg:h-dvh lg:grid-cols-[1.05fr_1fr] lg:overflow-hidden">
       {/* Brand panel (stays put; on lg the form column scrolls on its own) */}
       <aside className="relative hidden overflow-hidden bg-[#0F1522] p-12 text-[#FBF9F5] lg:flex lg:flex-col lg:justify-between">
         <KenBurns reduce={reduce}>
-          <Image src={p.src} alt={p.alt} fill priority sizes="50vw" className={`object-cover ${p.position}`} />
+          {content.image && (
+            <Image
+              src={content.image}
+              alt={content.imageAlt}
+              fill
+              priority
+              sizes="50vw"
+              className="object-cover"
+              style={{ objectPosition: content.imageFocus || 'center' }}
+            />
+          )}
         </KenBurns>
         <div className={`pointer-events-none absolute inset-0 ${OVERLAY}`} />
         <motion.div
@@ -130,7 +120,7 @@ export function AuthShell({
               const slot = CHIP_SLOTS[i]
               return (
                 <motion.div
-                  key={label}
+                  key={i}
                   className={`absolute ${slot.className}`}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -200,14 +190,17 @@ export function AuthShell({
           {/* Mobile photo banner */}
           <motion.div variants={authRise} className="relative mb-8 h-40 overflow-hidden rounded-2xl bg-[#0F1522] lg:hidden">
             <KenBurns reduce={reduce}>
-              <Image
-                src={p.src}
-                alt={p.alt}
-                fill
-                priority
-                sizes="(min-width: 640px) 400px, 100vw"
-                className={`object-cover ${p.mobilePosition}`}
-              />
+              {content.image && (
+                <Image
+                  src={content.image}
+                  alt={content.imageAlt}
+                  fill
+                  priority
+                  sizes="(min-width: 640px) 400px, 100vw"
+                  className="object-cover"
+                  style={{ objectPosition: content.mobileFocus || content.imageFocus || 'center' }}
+                />
+              )}
             </KenBurns>
             <div className={`absolute inset-0 ${OVERLAY}`} />
             <div className="absolute inset-x-5 bottom-4 text-[#FBF9F5]">

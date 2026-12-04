@@ -73,7 +73,7 @@ export const getMarketingProducts = cache(async () => {
 // ─── Stats ──────────────────────────────────────────────
 export const getStats = cache(async () => {
   try {
-    return await prisma.stat.findMany({ orderBy: { order: 'asc' } })
+    return await prisma.stat.findMany({ where: { isActive: true }, orderBy: { order: 'asc' } })
   } catch {
     return []
   }
@@ -82,7 +82,7 @@ export const getStats = cache(async () => {
 // ─── Values ─────────────────────────────────────────────
 export const getValues = cache(async () => {
   try {
-    return await prisma.value.findMany({ orderBy: { order: 'asc' } })
+    return await prisma.value.findMany({ where: { isActive: true }, orderBy: { order: 'asc' } })
   } catch {
     return []
   }
@@ -100,7 +100,22 @@ export const getTeamMembers = cache(async () => {
 // ─── Process Steps ──────────────────────────────────────
 export const getProcessSteps = cache(async () => {
   try {
-    return await prisma.processStep.findMany({ orderBy: { order: 'asc' } })
+    return await prisma.processStep.findMany({
+      where: { isActive: true },
+      orderBy: [{ step: 'asc' }, { order: 'asc' }],
+    })
+  } catch {
+    return []
+  }
+})
+
+// ─── Portfolio (Projects page) ──────────────────────────
+export const getPortfolio = cache(async () => {
+  try {
+    return await prisma.portfolio.findMany({
+      where: { status: 'PUBLISHED', isActive: true },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+    })
   } catch {
     return []
   }

@@ -19,7 +19,7 @@ function getIcon(name: string) {
   return icons[name] || icons.Sparkles
 }
 
-export function ServicesGrid({ services }: { services: Service[] }) {
+export function ServicesGrid({ services, linkLabel = 'Explore Service' }: { services: Service[]; linkLabel?: string }) {
   if (services.length === 0) {
     return (
       <section className="py-20 bg-background">
@@ -77,7 +77,7 @@ export function ServicesGrid({ services }: { services: Service[] }) {
                   )}
 
                   <div className="inline-flex items-center text-sm font-semibold transition-all duration-300 group-hover:gap-3 gap-2" >
-                    Explore Service
+                    {linkLabel}
                     <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
                   </div>
                 </Link>

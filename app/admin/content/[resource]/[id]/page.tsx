@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { PublishControls } from '@/components/admin/PublishControls'
 import { RevisionsPanel } from '@/components/admin/RevisionsPanel'
+import { ImageField } from '@/components/admin/site-content/FieldEditor'
 
 type FieldType = 'string' | 'text' | 'number' | 'boolean' | 'stringArray' | 'json' | 'enum' | 'media'
 
@@ -61,6 +62,9 @@ const FIELDS: Record<string, FieldDef[]> = {
     { key: 'title', label: 'Title', type: 'string', required: true },
     { key: 'description', label: 'Description', type: 'text', required: true },
     { key: 'heroImage', label: 'Hero image', type: 'media' },
+    { key: 'results.icon', label: 'Icon on the card (Lucide name, e.g. Globe, Database, Smartphone)', type: 'string' },
+    { key: 'results.tags', label: 'Tags shown on the card', type: 'stringArray' },
+    { key: 'results.highlights', label: 'Key results (shown when client details are switched on)', type: 'stringArray' },
     { key: 'gallery', label: 'Gallery (URLs)', type: 'stringArray' },
     { key: 'year', label: 'Year', type: 'number' },
     { key: 'isFeatured', label: 'Featured', type: 'boolean' },
@@ -183,6 +187,12 @@ export default function ResourceEditPage(props: {
       const method = isNew ? 'POST' : 'PATCH'
       const body: Record<string, unknown> = {}
       fields.forEach((f) => {
+        // Dotted keys (e.g. results.tags) live inside a JSON column: send the whole column.
+        if (f.key.includes('.')) {
+          const root = f.key.split('.')[0]
+          if (data[root] !== undefined) body[root] = data[root]
+          return
+        }
         const v = data[f.key]
         // Skip undefined/empty optional nullable strings for clean payloads
         if (v === undefined) return
@@ -256,8 +266,8 @@ export default function ResourceEditPage(props: {
             <FieldRow
               key={f.key}
               field={f}
-              value={data[f.key]}
-              onChange={(v) => setData({ ...data, [f.key]: v })}
+              value={getPath(data, f.key)}
+              onChange={(v) => setData(setPath(data, f.key, v))}
             />
           ))}
         </div>
@@ -276,6 +286,23 @@ export default function ResourceEditPage(props: {
       </div>
     </div>
   )
+}
+
+/** Read a possibly dotted key, e.g. "results.tags". */
+function getPath(data: Record<string, unknown>, key: string): unknown {
+  return key.split('.').reduce<unknown>((acc, k) => {
+    if (acc && typeof acc === 'object' && !Array.isArray(acc)) return (acc as Record<string, unknown>)[k]
+    return undefined
+  }, data)
+}
+
+/** Immutably set a possibly dotted key. */
+function setPath(data: Record<string, unknown>, key: string, value: unknown): Record<string, unknown> {
+  const [head, ...rest] = key.split('.')
+  if (rest.length === 0) return { ...data, [head]: value }
+  const child = data[head]
+  const obj = child && typeof child === 'object' && !Array.isArray(child) ? (child as Record<string, unknown>) : {}
+  return { ...data, [head]: setPath(obj, rest.join('.'), value) }
 }
 
 /**
@@ -313,8 +340,16 @@ function FieldRow({
   )
 
   switch (field.type) {
-    case 'string':
     case 'media':
+      return (
+        <ImageField
+          field={{ kind: 'image', key: field.key, label: field.label }}
+          id={`field-${field.key}`}
+          value={(value as string | null | undefined) ?? ''}
+          onChange={(v) => onChange(v)}
+        />
+      )
+    case 'string':
       return (
         <div className="space-y-1.5">
           {labelEl}

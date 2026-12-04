@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/page-header'
 import { getBlogPosts } from '@/lib/mdx'
 import { generateSEO } from '@/lib/seo'
 import { formatDate } from '@/lib/utils'
+import { getSiteContent } from '@/lib/site-content/server'
 
 export const metadata: Metadata = generateSEO({
   title: 'Blog',
@@ -17,14 +18,15 @@ export const metadata: Metadata = generateSEO({
   pathname: '/blog',
 })
 
-export default function BlogPage() {
+export default async function BlogPage() {
   const posts = getBlogPosts()
+  const c = (await getSiteContent()).blog.hero
 
   return (
     <>
       <PageHeader
-        title="Blog"
-        subtitle="Insights, tutorials, and updates on technology, business automation, and digital transformation."
+        title={c.title}
+        subtitle={c.subtitle}
         breadcrumbs={[{ label: 'Blog', href: '/blog' }]}
       />
 
@@ -70,8 +72,7 @@ export default function BlogPage() {
           ) : (
             <div className="mx-auto max-w-md text-center">
               <p className="text-muted-foreground">
-                Blog posts coming soon. Check back later for insights and
-                updates.
+                {c.emptyText}
               </p>
             </div>
           )}

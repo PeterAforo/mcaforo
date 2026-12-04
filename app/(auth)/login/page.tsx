@@ -22,11 +22,8 @@ import { useToast } from '@/components/ui/use-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AuthShell, AuthItem, authInputClass, authButtonClass, authArrowClass } from '@/components/auth/auth-shell'
 
-const CHIPS = [
-  { label: 'School fees in GH₵', Icon: Wallet },
-  { label: 'Reports sent', Icon: FileCheck2 },
-  { label: 'Project on track', Icon: TrendingUp },
-]
+// Icons for the floating labels; the labels are edited in Admin > Page text & images.
+const CHIP_ICONS = [Wallet, FileCheck2, TrendingUp]
 
 function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
@@ -91,11 +88,8 @@ function LoginForm() {
 
   return (
     <AuthShell
-      eyebrow="Client portal & admin"
-      headline="Your projects, invoices and support, in one place."
-      description="Websites, school and hospital systems, built and looked after in Tema, Ghana."
-      mobileHeadline="Projects, invoices and support in one place."
-      chips={CHIPS}
+      page="login"
+      chipIcons={CHIP_ICONS}
       topRight={
         <Link href="/signup" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
           Create an account <ArrowRight className="ml-1 inline h-3.5 w-3.5" />

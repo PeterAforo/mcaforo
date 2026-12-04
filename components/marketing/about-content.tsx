@@ -5,29 +5,13 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, MessageCircle } from 'lucide-react'
 import * as LucideIcons from 'lucide-react'
-import { siteConfig } from '@/lib/config/site'
+import { useSiteContent, useContactDetails } from '@/components/providers/site-content-provider'
+import { fillContact } from '@/lib/site-content/schema'
 
 interface AboutContentProps {
   stats: { value: string; label: string }[]
   values: { title: string; description: string; icon: string }[]
 }
-
-const img = (id: string, w = 1400) => `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`
-
-const focus = [
-  {
-    title: 'Websites',
-    text: 'Fast, professional websites for businesses, churches and schools, with WhatsApp and call buttons built in.',
-  },
-  {
-    title: 'School & hospital systems',
-    text: 'Ready-made management systems we set up, adapt and support, so you can go digital without starting from scratch.',
-  },
-  {
-    title: 'Custom builds',
-    text: 'Software designed around the way your organisation already works, from inventory to membership and donations.',
-  },
-]
 
 function getIcon(name: string) {
   const icons = LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }>>
@@ -51,6 +35,8 @@ const reveal = {
 } as const
 
 export function AboutContent({ stats, values }: AboutContentProps) {
+  const c = useSiteContent('about')
+  const contact = useContactDetails()
   return (
     <>
       {/* Hero */}
@@ -62,10 +48,10 @@ export function AboutContent({ stats, values }: AboutContentProps) {
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7"
           >
-            <Eyebrow>About McAforo</Eyebrow>
+            <Eyebrow>{c.hero.eyebrow}</Eyebrow>
             <h1 className="font-display text-[2.6rem] leading-[1.05] tracking-[-0.02em] sm:text-6xl lg:text-[4.25rem]">
-              A Ghanaian team building technology for{' '}
-              <em className="font-normal italic text-gold">the people we know.</em>
+              {c.hero.headline}{c.hero.headlineAccent ? ' ' : ''}
+              {c.hero.headlineAccent && <em className="font-normal italic text-gold">{c.hero.headlineAccent}</em>}
             </h1>
           </motion.div>
           <motion.p
@@ -74,11 +60,10 @@ export function AboutContent({ stats, values }: AboutContentProps) {
             transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="text-lg leading-relaxed text-muted-foreground lg:col-span-5"
           >
-            We&apos;re a web and software studio in Tema. We build websites, school and hospital
-            management systems, and custom software for businesses, schools, churches and
-            hospitals across Ghana.
+            {c.hero.intro}
           </motion.p>
         </div>
+        {c.hero.image && (
         <motion.div
           initial={{ opacity: 0, scale: 0.99 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -87,15 +72,17 @@ export function AboutContent({ stats, values }: AboutContentProps) {
         >
           <div className="relative aspect-[16/10] overflow-hidden rounded-[28px] sm:aspect-[21/9]">
             <Image
-              src={img('1584012961505-507d844cc8a0', 2000)}
-              alt="Two smiling young Ghanaian women"
+              src={c.hero.image}
+              alt={c.hero.imageAlt}
               fill
               priority
               sizes="100vw"
-              className="object-cover object-[center_30%]"
+              className="object-cover"
+              style={{ objectPosition: c.hero.imageFocus || 'center' }}
             />
           </div>
         </motion.div>
+        )}
       </section>
 
       {/* Stats */}
@@ -121,25 +108,16 @@ export function AboutContent({ stats, values }: AboutContentProps) {
       <section className="py-24 sm:py-32">
         <div className="container grid gap-14 lg:grid-cols-12 lg:gap-20">
           <motion.div {...reveal} className="lg:col-span-5">
-            <Eyebrow>Our story</Eyebrow>
+            <Eyebrow>{c.story.eyebrow}</Eyebrow>
             <h2 className="font-display text-4xl leading-[1.1] tracking-[-0.015em] sm:text-5xl">
-              Good technology shouldn&apos;t be out of reach.
+              {c.story.heading}
             </h2>
           </motion.div>
           <motion.div {...reveal} className="space-y-6 text-lg leading-relaxed text-muted-foreground lg:col-span-7">
-            <p>
-              Too many schools still track fees in exercise books. Clinics lose patient files.
-              Small businesses miss customers because nobody can find them online.
-            </p>
-            <p>
-              We started McAforo to fix that with tools built for how things actually work here:
-              prices in cedis, support on WhatsApp, training for your staff, and systems that keep
-              working when the internet is slow.
-            </p>
-            <p className="text-foreground">
-              Most of our clients come to us through referrals. We take that as the best sign
-              we&apos;re doing the job right.
-            </p>
+            {c.story.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+            {c.story.highlight && <p className="text-foreground">{c.story.highlight}</p>}
           </motion.div>
         </div>
       </section>
@@ -148,15 +126,15 @@ export function AboutContent({ stats, values }: AboutContentProps) {
       <section className="bg-sand/60 py-24 sm:py-32">
         <div className="container">
           <motion.div {...reveal} className="mb-14 max-w-2xl">
-            <Eyebrow>What we focus on</Eyebrow>
+            <Eyebrow>{c.focus.eyebrow}</Eyebrow>
             <h2 className="font-display text-4xl leading-[1.1] tracking-[-0.015em] sm:text-5xl">
-              Three things, done properly.
+              {c.focus.heading}
             </h2>
           </motion.div>
           <div className="grid gap-5 md:grid-cols-3">
-            {focus.map((f, i) => (
+            {c.focus.items.map((f, i) => (
               <motion.div
-                key={f.title}
+                key={i}
                 {...reveal}
                 transition={{ ...reveal.transition, delay: i * 0.06 }}
                 className="rounded-[28px] border border-border bg-background p-8 sm:p-9"
@@ -175,9 +153,9 @@ export function AboutContent({ stats, values }: AboutContentProps) {
         <section className="py-24 sm:py-32">
           <div className="container grid gap-14 lg:grid-cols-12 lg:gap-20">
             <motion.div {...reveal} className="lg:col-span-4">
-              <Eyebrow>How we work</Eyebrow>
+              <Eyebrow>{c.values.eyebrow}</Eyebrow>
               <h2 className="font-display text-4xl leading-[1.1] tracking-[-0.015em] sm:text-5xl">
-                What you can expect from us.
+                {c.values.heading}
               </h2>
             </motion.div>
             <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:col-span-8">
@@ -201,24 +179,24 @@ export function AboutContent({ stats, values }: AboutContentProps) {
         <div className="container">
           <motion.div {...reveal} className="rounded-[32px] bg-sand px-8 py-14 text-center sm:px-14 sm:py-20">
             <h2 className="mx-auto max-w-2xl font-display text-4xl leading-[1.1] tracking-[-0.015em] sm:text-5xl">
-              Come and meet us, or we&apos;ll come to you.
+              {c.cta.heading}
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
-              We&apos;re at {siteConfig.contact.address}. Call {siteConfig.contact.phone} or send us a WhatsApp message.
+              {fillContact(c.cta.text, contact)}
             </p>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <a
-                href={siteConfig.contact.whatsapp}
+                href={contact.whatsapp}
                 className="inline-flex items-center justify-center gap-2.5 rounded-full bg-primary px-7 py-4 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 <MessageCircle className="h-[18px] w-[18px]" />
-                WhatsApp us
+                {c.cta.primaryLabel}
               </a>
               <Link
-                href="/projects"
+                href={c.cta.secondaryHref || '/projects'}
                 className="group inline-flex items-center justify-center gap-2 rounded-full border border-foreground/15 bg-background px-7 py-4 text-[15px] font-medium transition-colors hover:border-foreground/40"
               >
-                See our work
+                {c.cta.secondaryLabel}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>

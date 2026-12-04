@@ -200,11 +200,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <AuthShell
-      eyebrow="Account help"
-      headline="A fresh start for your account."
-      description="Choose a new password and you'll be back to your projects, invoices and support in a moment."
-      mobileHeadline="Choose a new password."
-      photo="student"
+      page="reset"
       topRight={
         <Link href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft className="mr-1 inline h-3.5 w-3.5" /> Back to sign in

@@ -12,9 +12,8 @@ import {
   useTransform,
 } from 'framer-motion'
 import { ArrowLeft, ArrowRight, ChevronDown, GraduationCap, HeartPulse, MessageCircle, Globe } from 'lucide-react'
-import { siteConfig } from '@/lib/config/site'
-
-const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=1800&q=80&auto=format&fit=crop`
+import { useSiteContent, useContactDetails } from '@/components/providers/site-content-provider'
+import type { PageContent } from '@/lib/site-content/schema'
 
 type Slide = {
   key: string
@@ -28,51 +27,21 @@ type Slide = {
   card?: 'school' | 'hospital' | 'web'
 }
 
-const SLIDES: Slide[] = [
-  {
-    key: 'school',
-    label: 'Schools',
-    eyebrow: 'School management system',
-    title: ['Run your school', 'without the paperwork.'],
-    text: 'Admissions, fees, results and parent communication in one simple system your staff will actually use.',
-    image: img('1627423896085-e3e694d88e40'),
-    alt: 'Students in a Ghanaian classroom raising their hands',
-    focus: 'center 35%',
-    card: 'school',
-  },
-  {
-    key: 'hospital',
-    label: 'Hospitals',
-    eyebrow: 'Hospital management system',
-    title: ['Better care starts', 'with better records.'],
-    text: 'Patient records, appointments, pharmacy and billing for hospitals and clinics across Ghana.',
-    image: img('1536064479547-7ee40b74b807'),
-    alt: 'A Ghanaian doctor at her desk with a young patient',
-    focus: 'center 40%',
-    card: 'hospital',
-  },
-  {
-    key: 'web',
-    label: 'Websites',
-    eyebrow: 'Business websites',
-    title: ['A website that makes', 'people trust you.'],
-    text: 'Fast, professional websites for businesses and churches, with WhatsApp and call buttons built in.',
-    image: img('1620829813573-7c9e1877706f'),
-    alt: 'A young Ghanaian developer working on a laptop',
-    focus: 'center 30%',
-    card: 'web',
-  },
-  {
-    key: 'ghana',
-    label: 'Made in Ghana',
-    eyebrow: 'Web & software studio · Tema',
-    title: ['Built in Ghana,', 'for the people we know.'],
-    text: 'A local team, clear quotes in cedis, and real support on WhatsApp and phone.',
-    image: img('1584012961505-507d844cc8a0'),
-    alt: 'Two smiling young Ghanaian women',
-    focus: 'center 30%',
-  },
-]
+type HomeContent = PageContent<'home'>
+
+function toSlides(hero: HomeContent['hero']): Slide[] {
+  return hero.slides.map((s, i) => ({
+    key: `slide-${i}`,
+    label: s.label,
+    eyebrow: s.eyebrow,
+    title: [s.titleLine1, s.titleLine2].filter(Boolean),
+    text: s.text,
+    image: s.image,
+    alt: s.alt,
+    focus: s.focus || 'center',
+    card: s.card && s.card !== 'none' ? s.card : undefined,
+  }))
+}
 
 const DURATION = 7000
 const EASE = [0.77, 0, 0.175, 1] as const
@@ -87,7 +56,7 @@ function GlassCard({ children }: { children: React.ReactNode }) {
   )
 }
 
-function CardHeader({ icon: Icon, title, sub }: { icon: React.ComponentType<{ className?: string }>; title: string; sub: string }) {
+function CardHeader({ icon: Icon, title, sub, live }: { icon: React.ComponentType<{ className?: string }>; title: string; sub: string; live: string }) {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2.5">
@@ -101,7 +70,7 @@ function CardHeader({ icon: Icon, title, sub }: { icon: React.ComponentType<{ cl
       </div>
       <span className="flex items-center gap-1.5 rounded-full bg-[#E8F3EC] px-2.5 py-1 text-[11px] font-medium text-[#1F7A47]">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#1F7A47]" />
-        Live
+        {live}
       </span>
     </div>
   )
@@ -124,66 +93,74 @@ function Bars({ values }: { values: number[] }) {
   )
 }
 
-function ProductCard({ type }: { type: NonNullable<Slide['card']> }) {
+function ProductCard({ type, content }: { type: NonNullable<Slide['card']>; content: HomeContent }) {
+  const live = content.hero.liveLabel
   if (type === 'school') {
+    const c = content.cardSchool
     return (
       <GlassCard>
-        <CardHeader icon={GraduationCap} title="School dashboard" sub="Second term · Week 7" />
+        <CardHeader icon={GraduationCap} title={c.title} sub={c.sub} live={live} />
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Fees collected</p>
-            <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">GH₵ 184,250</p>
-            <p className="mt-1.5 text-[11px] text-[#1F7A47]">↑ 12% vs last term</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{c.metricLabel}</p>
+            <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">{c.metricValue}</p>
+            <p className="mt-1.5 text-[11px] text-[#1F7A47]">{c.metricNote}</p>
           </div>
           <Bars values={[42, 58, 51, 70, 64, 82, 92]} />
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4 text-[12px]">
-          <div className="rounded-xl bg-sand/70 px-3 py-2"><p className="text-muted-foreground">Attendance</p><p className="font-medium">96.4%</p></div>
-          <div className="rounded-xl bg-sand/70 px-3 py-2"><p className="text-muted-foreground">Reports sent</p><p className="font-medium">412 parents</p></div>
+          <div className="rounded-xl bg-sand/70 px-3 py-2"><p className="text-muted-foreground">{c.tile1Label}</p><p className="font-medium">{c.tile1Value}</p></div>
+          <div className="rounded-xl bg-sand/70 px-3 py-2"><p className="text-muted-foreground">{c.tile2Label}</p><p className="font-medium">{c.tile2Value}</p></div>
         </div>
       </GlassCard>
     )
   }
   if (type === 'hospital') {
+    const c = content.cardHospital
     return (
       <GlassCard>
-        <CardHeader icon={HeartPulse} title="Clinic today" sub="Outpatients · Morning" />
+        <CardHeader icon={HeartPulse} title={c.title} sub={c.sub} live={live} />
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Patients seen</p>
-            <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">128</p>
-            <p className="mt-1.5 text-[11px] text-[#1F7A47]">Average wait 14 min</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{c.metricLabel}</p>
+            <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">{c.metricValue}</p>
+            <p className="mt-1.5 text-[11px] text-[#1F7A47]">{c.metricNote}</p>
           </div>
           <Bars values={[30, 45, 62, 80, 74, 58, 66]} />
         </div>
-        <div className="mt-4 space-y-2 border-t border-border pt-4 text-[12px]">
-          {[['09:30', 'A. Mensah · Consultation'], ['09:45', 'K. Owusu · Lab results']].map(([t, n]) => (
-            <div key={t} className="flex items-center justify-between rounded-xl bg-sand/70 px-3 py-2">
-              <span className="font-medium">{t}</span>
-              <span className="text-muted-foreground">{n}</span>
-            </div>
-          ))}
-        </div>
+        {c.rows.length > 0 && (
+          <div className="mt-4 space-y-2 border-t border-border pt-4 text-[12px]">
+            {c.rows.map((r, i) => (
+              <div key={i} className="flex items-center justify-between rounded-xl bg-sand/70 px-3 py-2">
+                <span className="font-medium">{r.time}</span>
+                <span className="text-muted-foreground">{r.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </GlassCard>
     )
   }
+  const c = content.cardWebsite
   return (
     <GlassCard>
-      <CardHeader icon={Globe} title="Your website" sub="This week" />
+      <CardHeader icon={Globe} title={c.title} sub={c.sub} live={live} />
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Visitors</p>
-          <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">2,431</p>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{c.stat1Label}</p>
+          <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">{c.stat1Value}</p>
         </div>
         <div>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">WhatsApp chats</p>
-          <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">37</p>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{c.stat2Label}</p>
+          <p className="mt-1 font-display text-[1.8rem] leading-none tracking-tight">{c.stat2Value}</p>
         </div>
       </div>
-      <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#E8F3EC] px-3 py-2.5 text-[12px] text-[#1F7A47]">
-        <MessageCircle className="h-4 w-4" />
-        New enquiry: &ldquo;Do you deliver to Kumasi?&rdquo;
-      </div>
+      {c.message && (
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#E8F3EC] px-3 py-2.5 text-[12px] text-[#1F7A47]">
+          <MessageCircle className="h-4 w-4" />
+          {c.message}
+        </div>
+      )}
     </GlassCard>
   )
 }
@@ -222,6 +199,10 @@ function RevealTitle({ lines, reduce }: { lines: string[]; reduce: boolean }) {
 /* ---------------- slider ---------------- */
 
 export function HeroSlider() {
+  const content = useSiteContent('home')
+  const contact = useContactDetails()
+  const hero = content.hero
+  const SLIDES = React.useMemo(() => toSlides(hero), [hero])
   // Read the motion preference after mount so server and client render the same markup.
   const prefersReduced = useReducedMotion()
   const [reduce, setReduce] = React.useState(false)
@@ -229,14 +210,14 @@ export function HeroSlider() {
   const [[index, dir], setState] = React.useState<[number, number]>([0, 1])
   const [paused, setPaused] = React.useState(false)
   const touchX = React.useRef<number | null>(null)
-  const slide = SLIDES[index]
+  const slide = SLIDES[index] ?? SLIDES[0]
 
   const go = React.useCallback((next: number, d?: number) => {
     setState(([cur]) => {
       const target = (next + SLIDES.length) % SLIDES.length
       return [target, d ?? (target > cur ? 1 : -1)]
     })
-  }, [])
+  }, [SLIDES.length])
 
   // autoplay
   React.useEffect(() => {
@@ -369,17 +350,17 @@ export function HeroSlider() {
             transition={{ duration: 0.7, delay: 1 }}
           >
             <a
-              href={siteConfig.contact.whatsapp}
+              href={contact.whatsapp}
               className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-4 text-[15px] font-medium text-[#111827] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5"
             >
               <MessageCircle className="h-[18px] w-[18px] text-[#1FA855]" />
-              Chat with us on WhatsApp
+              {hero.primaryLabel}
             </a>
             <Link
-              href="/projects"
+              href={hero.secondaryHref || '/projects'}
               className="group inline-flex items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 px-7 py-4 text-[15px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
             >
-              See our work
+              {hero.secondaryLabel}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </motion.div>
@@ -399,7 +380,7 @@ export function HeroSlider() {
               exit={{ opacity: 0, y: -20, scale: 0.96, transition: { duration: 0.35 } }}
               transition={{ duration: 0.9, delay: 0.7, ease: [0.22, 1, 0.36, 1] }}
             >
-              <ProductCard type={slide.card} />
+              <ProductCard type={slide.card} content={content} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -430,7 +411,7 @@ export function HeroSlider() {
       {/* Controls */}
       <div className="absolute inset-x-0 bottom-0 z-20">
         <div className="container flex items-end gap-6 pb-8 sm:pb-10">
-          <div className="grid flex-1 grid-cols-4 gap-3 sm:gap-6">
+          <div className="grid flex-1 gap-3 sm:gap-6" style={{ gridTemplateColumns: `repeat(${SLIDES.length}, minmax(0, 1fr))` }}>
             {SLIDES.map((s, i) => (
               <button
                 key={s.key}

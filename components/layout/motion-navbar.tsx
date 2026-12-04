@@ -7,7 +7,8 @@ import { usePathname } from 'next/navigation'
 import { Menu, X, ArrowRight, User } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { navigation, siteConfig } from '@/lib/config/site'
+import { navigation } from '@/lib/config/site'
+import { useSiteContent, useContactDetails } from '@/components/providers/site-content-provider'
 
 interface NavItem {
   name: string
@@ -22,6 +23,9 @@ export function MotionNavbar({ navItems }: MotionNavbarProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [scrolled, setScrolled] = React.useState(false)
   const pathname = usePathname()
+  const h = useSiteContent('global').header
+  const contact = useContactDetails()
+  const quoteHref = h.quoteHref || '/contact'
   const items = navItems && navItems.length > 0 ? navItems : navigation.main
   // On the home page the header floats over the full-screen photo hero until you scroll.
   const onDark = pathname === '/' && !scrolled && !mobileMenuOpen
@@ -85,15 +89,16 @@ export function MotionNavbar({ navItems }: MotionNavbarProps = {}) {
           <Link
             href="/login"
             className={cn('flex h-10 w-10 items-center justify-center rounded-full transition-colors', onDark ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}
-            title="Client login"
+            title={h.loginLabel}
+            aria-label={h.loginLabel}
           >
             <User className="h-[18px] w-[18px]" />
           </Link>
           <Link
-            href="/contact"
+            href={quoteHref}
             className={cn('group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors', onDark ? 'bg-white text-[#111827] hover:bg-white/90' : 'bg-primary text-primary-foreground hover:bg-primary/90')}
           >
-            Get a quote
+            {h.quoteLabel}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -133,19 +138,19 @@ export function MotionNavbar({ navItems }: MotionNavbarProps = {}) {
               ))}
               <div className="grid gap-2 pt-5 pb-2">
                 <Link
-                  href="/contact"
+                  href={quoteHref}
                   className="block w-full rounded-full bg-primary px-5 py-3 text-center text-sm font-medium text-primary-foreground"
                 >
-                  Get a quote
+                  {h.quoteLabel}
                 </Link>
                 <a
-                  href={siteConfig.contact.whatsapp}
+                  href={contact.whatsapp}
                   className="block w-full rounded-full border border-border px-5 py-3 text-center text-sm font-medium text-foreground"
                 >
-                  Chat on WhatsApp
+                  {h.whatsappLabel}
                 </a>
                 <Link href="/login" className="block py-2 text-center text-sm text-muted-foreground">
-                  Client login
+                  {h.loginLabel}
                 </Link>
               </div>
             </div>

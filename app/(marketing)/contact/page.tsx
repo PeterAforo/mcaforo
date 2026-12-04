@@ -17,23 +17,16 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/components/ui/use-toast'
 import { Turnstile } from '@/components/ui/turnstile'
-import { siteConfig } from '@/lib/config/site'
-
-const services = [
-  'Business website',
-  'School management system',
-  'Hospital management system',
-  'Church management system',
-  'Custom software',
-  'Website maintenance & support',
-  'Other',
-]
+import { useSiteContent, useContactDetails } from '@/components/providers/site-content-provider'
+import { telHref } from '@/lib/site-content/schema'
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const formLoadedAt = useRef(Date.now())
   const { toast } = useToast()
+  const c = useSiteContent('contact')
+  const contact = useContactDetails()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -61,8 +54,8 @@ export default function ContactPage() {
 
       if (response.ok) {
         toast({
-          title: 'Message sent!',
-          description: "We'll get back to you as soon as possible.",
+          title: c.form.successTitle,
+          description: c.form.successText,
         })
         e.currentTarget.reset()
       } else {
@@ -93,17 +86,18 @@ export default function ContactPage() {
             className="max-w-4xl"
           >
             <div className="inline-flex items-center gap-3 mb-6 before:block before:h-px before:w-8 before:bg-gold/60">
-              <span className="text-xs font-medium uppercase tracking-[0.18em] text-gold">Contact</span>
+              <span className="text-xs font-medium uppercase tracking-[0.18em] text-gold">{c.hero.eyebrow}</span>
             </div>
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-medium text-foreground mb-6">
-              Tell us what you need.{' '}
-              <span className="italic font-normal text-gold">
-                We&apos;ll take it from there.
-              </span>
+              {c.hero.headline}{c.hero.headlineAccent ? ' ' : ''}
+              {c.hero.headlineAccent && (
+                <span className="italic font-normal text-gold">
+                  {c.hero.headlineAccent}
+                </span>
+              )}
             </h1>
             <p className="text-xl text-muted-foreground max-w-3xl leading-relaxed">
-              Whether it&apos;s a new website, a school or hospital system, or something custom,
-              we&apos;ll listen, give you a clear quote in cedis, and explain exactly what you&apos;ll get.
+              {c.hero.intro}
             </p>
           </motion.div>
         </div>
@@ -123,17 +117,17 @@ export default function ContactPage() {
               className="space-y-6"
             >
               <div>
-                <h2 className="font-heading text-2xl font-medium text-foreground mb-2">Get in Touch</h2>
+                <h2 className="font-heading text-2xl font-medium text-foreground mb-2">{c.info.heading}</h2>
                 <p className="text-sm text-muted-foreground">
-                  Call, email, WhatsApp or visit our office in Tema.
+                  {c.info.text}
                 </p>
               </div>
 
               <div className="space-y-4">
                 {[
-                  { icon: Mail, label: 'Email', value: siteConfig.contact.email, href: `mailto:${siteConfig.contact.email}` },
-                  { icon: Phone, label: 'Phone', value: siteConfig.contact.phone, href: `tel:${siteConfig.contact.phone.replace(/\s/g, '')}` },
-                  { icon: MapPin, label: 'Location', value: siteConfig.contact.address, href: null },
+                  { icon: Mail, label: c.info.emailLabel, value: contact.email, href: `mailto:${contact.email}` },
+                  { icon: Phone, label: c.info.phoneLabel, value: contact.phone, href: telHref(contact.phone) },
+                  { icon: MapPin, label: c.info.locationLabel, value: contact.address, href: null },
                 ].map((item, index) => (
                   <motion.div
                     key={item.label}
@@ -160,10 +154,10 @@ export default function ContactPage() {
                 ))}
               </div>
 
-              <a href={siteConfig.contact.whatsapp} className="block rounded-2xl bg-primary p-6 text-primary-foreground transition-colors hover:bg-primary/90">
-                <h3 className="font-display text-xl">Prefer WhatsApp?</h3>
+              <a href={contact.whatsapp} className="block rounded-2xl bg-primary p-6 text-primary-foreground transition-colors hover:bg-primary/90">
+                <h3 className="font-display text-xl">{c.info.whatsappHeading}</h3>
                 <p className="mt-1.5 text-sm text-primary-foreground/75">
-                  It&apos;s the quickest way to reach us. Send a message and a real person will reply.
+                  {c.info.whatsappText}
                 </p>
               </a>
             </motion.div>
@@ -177,9 +171,9 @@ export default function ContactPage() {
               className="lg:col-span-2"
             >
               <div className="rounded-2xl border border-border bg-card p-8">
-                <h2 className="font-heading text-xl font-medium text-foreground mb-1">Request a quote</h2>
+                <h2 className="font-heading text-xl font-medium text-foreground mb-1">{c.form.heading}</h2>
                 <p className="text-sm text-muted-foreground mb-8">
-                  A few details help us give you an accurate price.
+                  {c.form.text}
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -247,7 +241,7 @@ export default function ContactPage() {
                         <SelectValue placeholder="Choose one" />
                       </SelectTrigger>
                       <SelectContent>
-                        {services.map((service) => (
+                        {c.form.serviceOptions.map((service) => (
                           <SelectItem key={service} value={service}>
                             {service}
                           </SelectItem>
@@ -284,7 +278,7 @@ export default function ContactPage() {
                     ) : (
                       <>
                         <Send className="mr-2 h-4 w-4" />
-                        Send request
+                        {c.form.submitLabel}
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </>
                     )}

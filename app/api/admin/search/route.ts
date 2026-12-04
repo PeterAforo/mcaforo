@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   // CMS pages
   try {
     const pages = await prisma.page.findMany({
-      where: { OR: [contains('title'), contains('slug')] },
+      where: { OR: [contains('title'), contains('slug')], NOT: { slug: { startsWith: '__' } } },
       select: { id: true, title: true, slug: true },
       take: 5,
     })

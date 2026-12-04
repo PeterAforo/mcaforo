@@ -61,11 +61,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      eyebrow="Account help"
-      headline="Let's get you back in."
-      description="It happens to everyone. We'll email you a secure link so you can choose a new password."
-      mobileHeadline="Let's get you back in."
-      photo="student"
+      page="forgot"
       topRight={backToLogin}
     >
       {isSubmitted ? (

@@ -13,11 +13,8 @@ import { Turnstile } from '@/components/ui/turnstile'
 import { cn } from '@/lib/utils'
 import { AuthShell, AuthItem, authInputClass, authButtonClass, authArrowClass } from '@/components/auth/auth-shell'
 
-const CHIPS = [
-  { label: 'Track milestones', Icon: Milestone },
-  { label: 'Pay invoices online', Icon: CreditCard },
-  { label: 'Talk to support', Icon: MessagesSquare },
-]
+// Icons for the floating labels; the labels are edited in Admin > Page text & images.
+const CHIP_ICONS = [Milestone, CreditCard, MessagesSquare]
 
 interface Service {
   id: string
@@ -150,12 +147,8 @@ function SignupForm() {
 
   return (
     <AuthShell
-      eyebrow="Create your account"
-      headline="Start your project with McAforo."
-      description="One account for your website, school or hospital system: follow progress, pay invoices and reach our team in Tema."
-      mobileHeadline="Start your project with McAforo."
-      photo="friends"
-      chips={CHIPS}
+      page="signup"
+      chipIcons={CHIP_ICONS}
       topRight={
         <Link href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
           Already have an account? <ArrowRight className="ml-1 inline h-3.5 w-3.5" />

@@ -7,7 +7,7 @@ export const revalidate = 3600
 
 /**
  * DB-driven sitemap (Sprint 6). Pulls all published CMS pages, blog posts,
- * case studies, marketing services, products, and portfolio items.
+ * case studies, marketing services and products.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages = [
@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === '' ? 1 : 0.8,
   }))
 
-  const [pages, blogPosts, caseStudies, services, products, portfolio] = await Promise.all([
+  const [pages, blogPosts, caseStudies, services, products] = await Promise.all([
     prisma.page.findMany({
       where: { status: 'PUBLISHED' as unknown as 'PUBLISHED' },
       select: { slug: true, updatedAt: true },
@@ -45,11 +45,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       where: { isActive: true, status: 'PUBLISHED' },
       select: { slug: true, updatedAt: true },
     }) ?? []) as Promise<{ slug: string; updatedAt: Date }[]>,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ((prisma as any).portfolio?.findMany({
-      where: { isActive: true, status: 'PUBLISHED' },
-      select: { slug: true, updatedAt: true },
-    }) ?? []) as Promise<{ slug: string; updatedAt: Date }[]>,
   ])
 
   const dynamic: MetadataRoute.Sitemap = [
@@ -58,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...caseStudies.map((p) => ({ url: `${baseUrl}/case-studies/${p.slug}`, lastModified: p.updatedAt, changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...services.map((p) => ({ url: `${baseUrl}/services/${p.slug}`, lastModified: p.updatedAt, changeFrequency: 'monthly' as const, priority: 0.7 })),
     ...products.map((p) => ({ url: `${baseUrl}/products/${p.slug}`, lastModified: p.updatedAt, changeFrequency: 'monthly' as const, priority: 0.7 })),
-    ...portfolio.map((p) => ({ url: `${baseUrl}/projects/${p.slug}`, lastModified: p.updatedAt, changeFrequency: 'monthly' as const, priority: 0.6 })),
+    // Portfolio items have no page of their own; they are listed on /projects.
   ]
 
   return [...staticPages, ...dynamic]

@@ -5,7 +5,11 @@ import { requireAdmin } from '@/lib/admin-auth'
 export async function GET() {
   const auth = await requireAdmin()
   if (!auth.ok) return auth.response
-  const pages = await prisma.page.findMany({ orderBy: { updatedAt: 'desc' } })
+  // Pages whose slug starts with "__" are internal containers (e.g. site content).
+  const pages = await prisma.page.findMany({
+    where: { NOT: { slug: { startsWith: '__' } } },
+    orderBy: { updatedAt: 'desc' },
+  })
   return NextResponse.json({ pages })
 }
 
