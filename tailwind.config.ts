@@ -11,19 +11,20 @@ const config: Config = {
   theme: {
     container: {
       center: true,
+      // Content sits in a centred column; full-bleed photos/backgrounds sit outside it.
       padding: {
         DEFAULT: '1.25rem',
         sm: '1.5rem',
         md: '2.5rem',
-        lg: '3rem',
-        xl: '4rem',
+        lg: '3.5rem',
+        xl: '5rem',
       },
       screens: {
         sm: '640px',
         md: '768px',
         lg: '1024px',
-        xl: '1280px',
-        '2xl': '1400px',
+        xl: '1240px',
+        '2xl': '1440px',
       },
     },
     extend: {
