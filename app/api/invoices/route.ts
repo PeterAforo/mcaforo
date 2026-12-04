@@ -13,8 +13,14 @@ const createInvoiceSchema = z.object({
       unitPrice: z.number().min(0),
     })
   ),
-  dueDate: z.string().transform((val) => new Date(val)),
-  notes: z.string().optional(),
+  dueDate: z
+    .string()
+    .nullish()
+    .transform((val) => (val ? new Date(val) : null)),
+  notes: z.string().nullish(),
+  tax: z.number().min(0).optional().default(0),
+  discount: z.number().min(0).optional().default(0),
+  status: z.enum(['DRAFT', 'SENT']).optional().default('DRAFT'),
 })
 
 export async function GET(request: NextRequest) {
@@ -31,10 +37,12 @@ export async function GET(request: NextRequest) {
     })
 
     const companyIds = userCompanies.map((uc) => uc.companyId)
+    const isStaff =
+      session.roles?.some((r: string) => ['ADMIN', 'FINANCE', 'PM', 'SUPPORT'].includes(r)) ?? false
 
-    // Get invoices for user's companies
+    // Get invoices for user's companies (staff see all)
     const invoices = await prisma.invoice.findMany({
-      where: { companyId: { in: companyIds } },
+      where: isStaff ? {} : { companyId: { in: companyIds } },
       include: {
         company: true,
         transactions: {
@@ -76,8 +84,7 @@ export async function POST(request: NextRequest) {
       (sum, item) => sum + item.quantity * item.unitPrice,
       0
     )
-    const taxAmount = 0 // Can be configured
-    const totalAmount = subtotal + taxAmount
+    const totalAmount = subtotal + data.tax - data.discount
 
     // Generate invoice number
     const lastInvoice = await prisma.invoice.findFirst({
@@ -88,19 +95,29 @@ export async function POST(request: NextRequest) {
       : 1
     const invoiceNumber = `INV-${invoiceCount.toString().padStart(5, '0')}`
 
-    // Create invoice
+    // Create invoice with line items
     const invoice = await prisma.invoice.create({
       data: {
         invoiceNumber,
         companyId: data.companyId,
         subtotal,
-        tax: taxAmount,
+        tax: data.tax,
+        discount: data.discount,
         total: totalAmount,
         currency: 'GHS',
-        status: 'DRAFT',
+        status: data.status,
         dueDate: data.dueDate,
-        notes: data.notes,
+        notes: data.notes || null,
+        items: {
+          create: data.items.map((item) => ({
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            total: item.quantity * item.unitPrice,
+          })),
+        },
       },
+      include: { items: true },
     })
 
     return NextResponse.json({ invoice }, { status: 201 })
