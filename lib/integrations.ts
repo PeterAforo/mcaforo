@@ -1,5 +1,8 @@
 import 'server-only'
 import { prisma } from '@/lib/db'
+import { decryptConfig, encryptConfig, maskConfig, MASK } from '@/lib/integrations-crypto'
+
+export { maskConfig, encryptConfig, decryptConfig, MASK } from '@/lib/integrations-crypto'
 
 /**
  * Third-party integration credentials stored in the CMS (IntegrationProvider
@@ -87,7 +90,7 @@ export async function getProvider(
     category: row.category,
     provider: row.provider,
     name: row.name,
-    config: (row.config ?? {}) as Record<string, unknown>,
+    config: decryptConfig((row.config ?? {}) as Record<string, unknown>),
     testMode: row.testMode,
   }
 }
@@ -134,18 +137,6 @@ export async function providerReady(
     }
   }
   return { ok: true }
-}
-
-const SECRET_KEY_RE = /(key|secret|password|token|api[-_]?key)/i
-export const MASK = '••••••••'
-
-/** Mask secret-looking values in a provider config for API responses. */
-export function maskConfig(config: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(config)) {
-    out[k] = SECRET_KEY_RE.test(k) && typeof v === 'string' && v ? MASK : v
-  }
-  return out
 }
 
 /**

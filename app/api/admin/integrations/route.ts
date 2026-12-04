@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import type { Prisma } from '@prisma/client'
 import { requireCan } from '@/lib/admin-auth'
-import { maskConfig } from '@/lib/integrations'
+import { maskConfig, encryptConfig, decryptConfig } from '@/lib/integrations'
 
 export async function GET() {
   const auth = await requireCan('integrations.manage', 'Integration')
@@ -12,7 +13,7 @@ export async function GET() {
   return NextResponse.json({
     providers: providers.map((p) => ({
       ...p,
-      config: maskConfig((p.config ?? {}) as Record<string, unknown>),
+      config: maskConfig(decryptConfig((p.config ?? {}) as Record<string, unknown>)),
     })),
   })
 }
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
         provider: body.provider,
         name: body.name,
         description: body.description || null,
-        config: body.config || {},
+        config: encryptConfig((body.config ?? {}) as Record<string, unknown>) as Prisma.InputJsonValue,
         isActive: body.isActive ?? false,
         testMode: body.testMode ?? true,
       },
