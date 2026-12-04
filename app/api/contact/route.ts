@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { rateLimit, clientIp, rateLimitHeaders } from '@/lib/cms/rate-limit'
+import { verifyTurnstile } from '@/lib/turnstile'
 
 const OK = { message: 'Message received successfully' }
 
@@ -49,23 +50,6 @@ function looksLikeSpam(data: {
   if (!/\s/.test(name.trim()) && name.trim().length > 15) return true
 
   return false
-}
-
-async function verifyTurnstile(token: string | undefined, ip: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY
-  if (!secret) return true // not configured — skip
-  if (!token) return false
-  try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret, response: token, remoteip: ip }),
-    })
-    const json = (await res.json()) as { success?: boolean }
-    return json.success === true
-  } catch {
-    return false
-  }
 }
 
 export async function POST(request: NextRequest) {

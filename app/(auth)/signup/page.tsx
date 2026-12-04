@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
+import { Turnstile } from '@/components/ui/turnstile'
 import { cn } from '@/lib/utils'
 import { AuthShell, AuthItem, authInputClass, authButtonClass, authArrowClass } from '@/components/auth/auth-shell'
 
@@ -41,6 +42,8 @@ function SignupForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [services, setServices] = useState<Service[]>([])
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null)
+  const [website, setWebsite] = useState('') // honeypot
+  const [turnstileToken, setTurnstileToken] = useState('')
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -113,6 +116,8 @@ function SignupForm() {
           companyName: formData.companyName,
           phone: formData.phone || null,
           selectedPlanId: selectedPlanId,
+          website: website || undefined,
+          'cf-turnstile-response': turnstileToken || undefined,
         }),
       })
 
@@ -175,6 +180,19 @@ function SignupForm() {
       <div className="mt-8">
         {step === 1 && (
           <form onSubmit={(e) => { e.preventDefault(); setStep(2) }} className="space-y-5">
+            {/* Honeypot — invisible to humans, bots fill it in */}
+            <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+              <label htmlFor="website">Website</label>
+              <input
+                id="website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
             <AuthItem className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="firstName" className={labelClass}>First name</Label>
@@ -329,6 +347,8 @@ function SignupForm() {
                 No plans available right now. You can subscribe later from your portal.
               </p>
             )}
+
+            <Turnstile onToken={setTurnstileToken} />
 
             <div className="flex gap-3 pt-2">
               <Button

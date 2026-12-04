@@ -5,6 +5,8 @@ import { prisma } from '@/lib/db'
 import { hashPassword, generateToken } from '@/lib/auth'
 import { sendEmail } from '@/lib/email'
 import { absoluteUrl } from '@/lib/utils'
+import { rateLimit, clientIp, rateLimitHeaders } from '@/lib/cms/rate-limit'
+import { verifyTurnstile } from '@/lib/turnstile'
 
 const signupSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
@@ -14,12 +16,39 @@ const signupSchema = z.object({
   companyName: z.string().min(2, 'Company name must be at least 2 characters'),
   phone: z.string().optional().nullable(),
   selectedPlanId: z.string().optional().nullable(),
+  // Honeypot — real users never fill this
+  website: z.string().optional(),
+  'cf-turnstile-response': z.string().optional(),
 })
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = clientIp(request)
+    const rl = rateLimit(`signup:${ip}`, 5, 60 * 60 * 1000)
+    if (!rl.ok) {
+      return NextResponse.json(
+        { error: 'Too many attempts. Please try again later.' },
+        { status: 429, headers: rateLimitHeaders(rl) }
+      )
+    }
+
     const body = await request.json()
     const data = signupSchema.parse(body)
+
+    // Honeypot tripped → pretend success, create nothing
+    if (data.website && data.website.trim().length > 0) {
+      return NextResponse.json(
+        { message: 'Account created. Please check your email to verify.' },
+        { status: 201 }
+      )
+    }
+
+    if (!(await verifyTurnstile(data['cf-turnstile-response'], ip))) {
+      return NextResponse.json(
+        { error: 'Verification failed. Please try again.' },
+        { status: 403 }
+      )
+    }
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({

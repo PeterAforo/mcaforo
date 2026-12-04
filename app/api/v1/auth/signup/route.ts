@@ -6,6 +6,7 @@ import { hashPassword, generateToken } from '@/lib/auth'
 import { sendEmail } from '@/lib/email'
 import { absoluteUrl } from '@/lib/utils'
 import { apiError, apiErrorFromZod, withApiErrors } from '@/lib/api/errors'
+import { rateLimit, clientIp } from '@/lib/cms/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,11 @@ const signupSchema = z.object({
  * Returns 201 on success; client should prompt "Check your email".
  */
 export const POST = withApiErrors(async (request: NextRequest) => {
+  // Throttle signups per IP (in-memory, best-effort on serverless)
+  const ip = clientIp(request)
+  const rl = rateLimit(`signup:v1:${ip}`, 5, 60 * 60 * 1000)
+  if (!rl.ok) return apiError('RATE_LIMITED', 'Too many attempts. Please try again later.')
+
   let body: unknown
   try {
     body = await request.json()
