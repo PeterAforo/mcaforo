@@ -22,7 +22,7 @@ async function main() {
     .split('\n')
     .filter((l) => !l.trim().startsWith('--'))
     .join('\n')
-  if (/\b(drop|truncate|delete)\b/i.test(sql)) throw new Error('Refusing: file contains DROP/TRUNCATE/DELETE FROM')
+  if (/\b(drop|truncate)\b|\bdelete\s+from\b/i.test(sql)) throw new Error('Refusing: file contains DROP/TRUNCATE/DELETE FROM')
   const stmts = sql.split(';').map((s) => s.trim()).filter(Boolean)
   await prisma.$transaction(stmts.map((s) => prisma.$executeRawUnsafe(s)))
   console.log(`Applied ${stmts.length} statements from ${file}`)
