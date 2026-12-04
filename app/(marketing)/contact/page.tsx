@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin, Send, Loader2, ArrowRight } from 'lucide-react'
 
@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/components/ui/use-toast'
+import { Turnstile } from '@/components/ui/turnstile'
 import { siteConfig } from '@/lib/config/site'
 
 const services = [
@@ -30,6 +31,8 @@ const services = [
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const formLoadedAt = useRef(Date.now())
   const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -44,6 +47,9 @@ export default function ContactPage() {
       company: formData.get('company'),
       service: formData.get('service'),
       message: formData.get('message'),
+      website: formData.get('website'),
+      formLoadedAt: formLoadedAt.current,
+      'cf-turnstile-response': turnstileToken,
     }
 
     try {
@@ -177,6 +183,17 @@ export default function ContactPage() {
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Honeypot — invisible to humans, bots fill it in */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+                    <label htmlFor="website">Website</label>
+                    <input
+                      id="website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
+                  </div>
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="name" className="text-foreground/80">Full Name *</Label>
@@ -250,6 +267,8 @@ export default function ContactPage() {
                       className="bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-border/50"
                     />
                   </div>
+
+                  <Turnstile onToken={setTurnstileToken} />
 
                   <Button
                     type="submit"
