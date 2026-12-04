@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { requireCan } from '@/lib/admin-auth'
+import { getSecret } from '@/lib/integrations'
 
 const schema = z.object({
   action: z.enum(['generate_blog', 'optimize_seo', 'summarize', 'generate_cta', 'rewrite']),
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { action, content, topic, tone, keywords } = schema.parse(body)
 
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = await getSecret('OTHER', 'openai', 'apiKey')
     if (!apiKey) {
       // Fallback: generate template-based content when no API key
       return NextResponse.json({

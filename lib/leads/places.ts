@@ -63,11 +63,12 @@ interface RawPlace {
 
 export class PlacesConfigError extends Error {}
 
-export function getPlacesApiKey(): string {
-  const key = process.env.GOOGLE_PLACES_API_KEY
+export async function getPlacesApiKey(): Promise<string> {
+  const { getSecret } = await import('@/lib/integrations')
+  const key = await getSecret('OTHER', 'google_places', 'apiKey')
   if (!key) {
     throw new PlacesConfigError(
-      'Lead search is not set up yet: add GOOGLE_PLACES_API_KEY to the environment (Google Cloud, Places API (New) enabled).'
+      'Lead search is not set up yet: add a Google Places API key in Admin → Integrations (or GOOGLE_PLACES_API_KEY env).'
     )
   }
   return key
@@ -99,7 +100,7 @@ function mapPlace(p: RawPlace): FoundPlace | null {
 }
 
 export async function searchPlaces(textQuery: string, maxPages = 1): Promise<FoundPlace[]> {
-  const key = getPlacesApiKey()
+  const key = await getPlacesApiKey()
   const out: FoundPlace[] = []
   let pageToken: string | undefined
   const pages = Math.min(Math.max(maxPages, 1), 3)

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { verifyTransaction } from '@/lib/flutterwave'
+import { verifyTransactionStatus } from '@/lib/theteller'
 import { sendEmail } from '@/lib/email'
 
 const verifySchema = z.object({
@@ -49,8 +49,8 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Verify with Flutterwave
-    const verification = await verifyTransaction(transactionId)
+    // Verify with theTeller (transactionId is the 12-digit reference we stored as txRef)
+    const verification = await verifyTransactionStatus(txRef)
 
     if (verification.status === 'successful') {
       // Update transaction
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
         where: { id: transaction.id },
         data: {
           status: 'SUCCESSFUL',
-          flutterwaveRef: transactionId,
+          flutterwaveRef: txRef,
         },
       })
 
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
         status: 'success',
         message: 'Payment verified successfully',
       })
-    } else {
+    } else if (verification.status === 'failed') {
       // Update transaction as failed
       await prisma.transaction.update({
         where: { id: transaction.id },
@@ -107,6 +107,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         status: 'failed',
         message: 'Payment verification failed',
+      })
+    } else {
+      return NextResponse.json({
+        status: 'pending',
+        message: 'Payment is still being processed',
       })
     }
   } catch (error) {

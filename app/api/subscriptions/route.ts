@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
-import { initializePayment, generateTxRef } from '@/lib/flutterwave'
+import { initializeCheckout, generateTransactionId } from '@/lib/theteller'
 import { absoluteUrl } from '@/lib/utils'
 
 const createSubscriptionSchema = z.object({
@@ -98,8 +98,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Generate transaction reference
-    const txRef = generateTxRef('SUB')
+    // theTeller requires a unique 12-digit numeric transaction reference
+    const txRef = generateTransactionId()
 
     // Create pending subscription
     const subscription = await prisma.subscription.create({
@@ -112,23 +112,13 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Initialize payment for first period
-    const paymentLink = await initializePayment({
+    // Initialize theTeller hosted checkout for the first period
+    const { paymentLink } = await initializeCheckout({
       amount: Number(plan.priceMin),
-      currency: 'GHS',
       email: session.email,
-      name: `${session.firstName} ${session.lastName}`,
-      txRef,
-      redirectUrl: absoluteUrl(`/portal/billing/callback?subscriptionId=${subscription.id}`),
-      meta: {
-        subscriptionId: subscription.id,
-        planId: plan.id,
-        userId: session.id,
-      },
-      customizations: {
-        title: 'McAforo Subscription',
-        description: `${plan.service.name} - ${plan.name} Plan`,
-      },
+      description: `McAforo Subscription - ${plan.service.name} ${plan.name}`,
+      transactionId: txRef,
+      redirectUrl: absoluteUrl(`/portal/billing?subscriptionId=${subscription.id}&paid=1`),
     })
 
     return NextResponse.json({ subscription, paymentLink })

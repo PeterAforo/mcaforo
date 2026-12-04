@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
-import { cancelSubscription } from '@/lib/flutterwave'
 import { sendEmail } from '@/lib/email'
 
 export async function GET(

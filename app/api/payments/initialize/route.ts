@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
-import { initializePayment, generateTxRef } from '@/lib/flutterwave'
+import { initializeCheckout, generateTransactionId } from '@/lib/theteller'
 import { absoluteUrl } from '@/lib/utils'
 
 const initializeSchema = z.object({
@@ -50,8 +50,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Generate transaction reference
-    const txRef = generateTxRef('INV')
+    // theTeller requires a unique 12-digit numeric transaction reference
+    const txRef = generateTransactionId()
 
     // Create pending transaction
     await prisma.transaction.create({
@@ -64,25 +64,16 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Initialize Flutterwave payment
-    const paymentLink = await initializePayment({
+    // Initialize theTeller hosted checkout
+    const { paymentLink } = await initializeCheckout({
       amount: Number(invoice.total),
-      currency: invoice.currency,
       email: session.email,
-      name: `${session.firstName} ${session.lastName}`,
-      txRef,
-      redirectUrl: absoluteUrl(`/portal/invoices/${invoice.id}/callback`),
-      meta: {
-        invoiceId: invoice.id,
-        userId: session.id,
-      },
-      customizations: {
-        title: 'McAforo Invoice Payment',
-        description: `Payment for Invoice ${invoice.invoiceNumber}`,
-      },
+      description: `Invoice ${invoice.invoiceNumber} - McAforo`,
+      transactionId: txRef,
+      redirectUrl: absoluteUrl(`/portal/invoices/${invoice.id}/pay?paid=1`),
     })
 
-    return NextResponse.json({ paymentLink })
+    return NextResponse.json({ paymentLink, txRef })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

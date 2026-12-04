@@ -1,14 +1,21 @@
 import nodemailer from 'nodemailer'
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || '587'),
-  secure: process.env.SMTP_SECURE === 'true',
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-})
+import { getProvider } from '@/lib/integrations'
+
+const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
+
+async function smtpConfig() {
+  const p = await getProvider('EMAIL', 'smtp')
+  const cfg = p?.config ?? {}
+  return {
+    host: str(cfg.host) || process.env.SMTP_HOST || '',
+    port: Number(str(cfg.port)) || parseInt(process.env.SMTP_PORT || '587'),
+    secure: (str(cfg.secure) || process.env.SMTP_SECURE) === 'true',
+    user: str(cfg.user) || process.env.SMTP_USER || '',
+    pass: str(cfg.pass) || process.env.SMTP_PASS || '',
+    from: str(cfg.from) || process.env.SMTP_FROM || 'noreply@mcaforo.com',
+  }
+}
 
 interface EmailOptions {
   to: string
@@ -18,8 +25,15 @@ interface EmailOptions {
 }
 
 export async function sendEmail({ to, subject, html, text }: EmailOptions) {
+  const cfg = await smtpConfig()
+  const transporter = nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    auth: { user: cfg.user, pass: cfg.pass },
+  })
   const mailOptions = {
-    from: process.env.SMTP_FROM || 'noreply@mcaforo.com',
+    from: cfg.from,
     to,
     subject,
     html,

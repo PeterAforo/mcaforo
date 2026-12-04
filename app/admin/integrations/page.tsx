@@ -30,7 +30,7 @@ const categoryIcons = {
   SMS: MessageSquare,
   EMAIL: Mail,
   STORAGE: Plug,
-  OTHER: Plug,
+  OTHER: Settings2,
 }
 
 export default function IntegrationsPage() {
@@ -82,7 +82,7 @@ export default function IntegrationsPage() {
 
   if (loading) return <div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>
 
-  const categories = ['PAYMENT', 'SMS', 'EMAIL'] as const
+  const categories = ['PAYMENT', 'SMS', 'EMAIL', 'OTHER'] as const
   const grouped = categories.reduce((acc, cat) => {
     acc[cat] = providers.filter((p) => p.category === cat)
     return acc
@@ -100,6 +100,7 @@ export default function IntegrationsPage() {
           <TabsTrigger value="PAYMENT"><CreditCard className="mr-2 h-4 w-4" />Payment</TabsTrigger>
           <TabsTrigger value="SMS"><MessageSquare className="mr-2 h-4 w-4" />SMS</TabsTrigger>
           <TabsTrigger value="EMAIL"><Mail className="mr-2 h-4 w-4" />Email</TabsTrigger>
+          <TabsTrigger value="OTHER"><Settings2 className="mr-2 h-4 w-4" />Other</TabsTrigger>
         </TabsList>
 
         {categories.map((cat) => (

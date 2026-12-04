@@ -98,7 +98,7 @@ export async function sendStep(opts: {
   const out: SendResult[] = []
 
   if (campaign.channels.includes('EMAIL') && prospect.email && step.emailSubject && step.emailBody) {
-    const ready = emailReady()
+    const ready = await emailReady()
     if (!ready.ok) out.push({ channel: 'EMAIL', to: prospect.email, ok: false, error: ready.reason })
     else {
       const m = renderEmail({
@@ -123,7 +123,7 @@ export async function sendStep(opts: {
   }
 
   if (campaign.channels.includes('SMS') && prospect.phone && step.smsBody) {
-    const ready = smsReady()
+    const ready = await smsReady()
     const to = prospect.phone.replace(/^\+/, '')
     if (!ready.ok) out.push({ channel: 'SMS', to, ok: false, error: ready.reason })
     else {

@@ -1,5 +1,5 @@
-const MNOTIFY_API_KEY = process.env.MNOTIFY_API_KEY || ''
-const MNOTIFY_SENDER_ID = process.env.MNOTIFY_SENDER_ID || 'McAforo'
+import { getProvider } from '@/lib/integrations'
+
 const MNOTIFY_BASE_URL = 'https://apps.mnotify.net/smsapi'
 
 interface SMSOptions {
@@ -15,14 +15,26 @@ interface SMSResponse {
   balance?: number
 }
 
+async function smsConfig() {
+  const p = await getProvider('SMS', 'mnotify')
+  const cfg = p?.config ?? {}
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  return {
+    apiKey: str(cfg.apiKey) || process.env.MNOTIFY_API_KEY || '',
+    senderId: str(cfg.senderId) || process.env.MNOTIFY_SENDER_ID || 'McAforo',
+    baseUrl: str(cfg.baseUrl) || MNOTIFY_BASE_URL,
+  }
+}
+
 export async function sendSMS(options: SMSOptions): Promise<SMSResponse> {
   const recipients = Array.isArray(options.to) ? options.to : [options.to]
+  const cfg = await smsConfig()
 
   if (process.env.NODE_ENV === 'development') {
     console.log('SMS would be sent:', {
       to: recipients,
       message: options.message,
-      senderId: options.senderId || MNOTIFY_SENDER_ID,
+      senderId: options.senderId || cfg.senderId,
     })
     return {
       status: 'success',
@@ -31,14 +43,18 @@ export async function sendSMS(options: SMSOptions): Promise<SMSResponse> {
     }
   }
 
+  if (!cfg.apiKey) {
+    return { status: 'error', code: 'NO_KEY', message: 'SMS provider is not configured' }
+  }
+
   const params = new URLSearchParams({
-    key: MNOTIFY_API_KEY,
+    key: cfg.apiKey,
     to: recipients.join(','),
     msg: options.message,
-    sender_id: options.senderId || MNOTIFY_SENDER_ID,
+    sender_id: options.senderId || cfg.senderId,
   })
 
-  const response = await fetch(`${MNOTIFY_BASE_URL}?${params.toString()}`)
+  const response = await fetch(`${cfg.baseUrl}?${params.toString()}`)
   const data = await response.json()
 
   return data

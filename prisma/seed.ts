@@ -474,6 +474,10 @@ async function main() {
     { category: 'EMAIL' as const, provider: 'sendgrid', name: 'SendGrid', description: 'Email delivery at scale', config: { apiKey: '', from: '' }, isActive: false },
     { category: 'EMAIL' as const, provider: 'resend', name: 'Resend', description: 'Modern email API for developers', config: { apiKey: '', from: '' }, isActive: false },
     { category: 'EMAIL' as const, provider: 'mailgun', name: 'Mailgun', description: 'Transactional email service', config: { apiKey: '', domain: '', from: '' }, isActive: false },
+    { category: 'EMAIL' as const, provider: 'brevo', name: 'Brevo', description: 'Transactional + outreach email', config: { apiKey: '', fromEmail: '', fromName: 'McAforo' }, isActive: false },
+    { category: 'PAYMENT' as const, provider: 'theteller', name: 'theTeller', description: 'Ghana payment gateway (cards + mobile money)', config: { merchantId: '', apiUser: '', apiKey: '', testApiKey: '', environment: 'test', apiBase: '', checkoutBase: '' }, isActive: false },
+    { category: 'OTHER' as const, provider: 'openai', name: 'OpenAI', description: 'AI content drafting and assistance', config: { apiKey: '', model: 'gpt-4o-mini' }, isActive: false },
+    { category: 'OTHER' as const, provider: 'google_places', name: 'Google Places', description: 'Lead finder business search', config: { apiKey: '' }, isActive: false },
   ]
 
   for (const ip of integrationProviders) {

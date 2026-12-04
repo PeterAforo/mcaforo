@@ -1,12 +1,13 @@
 import { siteConfig } from '@/lib/config/site'
+import { getProvider, providerReady } from '@/lib/integrations'
+
+const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 
 /** Outreach settings, all from environment variables with safe fallbacks. */
 export function outreachConfig() {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || siteConfig.url).replace(/\/$/, '')
   return {
     siteUrl,
-    brevoApiKey: process.env.BREVO_API_KEY || '',
-    fromEmail: process.env.OUTREACH_FROM_EMAIL || '',
     fromName: process.env.OUTREACH_FROM_NAME || 'McAforo',
     replyTo: process.env.OUTREACH_REPLY_TO || siteConfig.contact.email,
     senderName: process.env.OUTREACH_SIGNATURE_NAME || 'The McAforo team',
@@ -19,15 +20,36 @@ export function outreachConfig() {
   }
 }
 
-export function emailReady(): { ok: boolean; reason?: string } {
-  const c = outreachConfig()
-  if (!c.brevoApiKey) return { ok: false, reason: 'BREVO_API_KEY is not set' }
-  if (!c.fromEmail) return { ok: false, reason: 'OUTREACH_FROM_EMAIL is not set' }
+/** Email credentials from the CMS Brevo provider config, env as fallback. */
+export async function outreachEmailConfig() {
+  const p = await getProvider('EMAIL', 'brevo')
+  const cfg = p?.config ?? {}
+  return {
+    brevoApiKey: str(cfg.apiKey) || process.env.BREVO_API_KEY || '',
+    fromEmail: str(cfg.fromEmail) || process.env.OUTREACH_FROM_EMAIL || '',
+    fromName: str(cfg.fromName) || outreachConfig().fromName,
+    replyTo: outreachConfig().replyTo,
+  }
+}
+
+export async function emailReady(): Promise<{ ok: boolean; reason?: string }> {
+  const ready = await providerReady('EMAIL', 'brevo', ['apiKey', 'fromEmail'])
+  if (!ready.ok) {
+    // env-only setups still work without an activated provider row
+    if (process.env.BREVO_API_KEY && process.env.OUTREACH_FROM_EMAIL) return { ok: true }
+    return ready
+  }
+  const c = await outreachEmailConfig()
+  if (!c.brevoApiKey || !c.fromEmail) return { ok: false, reason: 'Brevo API key or from address is not configured' }
   return { ok: true }
 }
 
-export function smsReady(): { ok: boolean; reason?: string } {
-  if (!process.env.MNOTIFY_API_KEY) return { ok: false, reason: 'MNOTIFY_API_KEY is not set' }
+export async function smsReady(): Promise<{ ok: boolean; reason?: string }> {
+  const ready = await providerReady('SMS', 'mnotify', ['apiKey'])
+  if (!ready.ok) {
+    if (process.env.MNOTIFY_API_KEY) return { ok: true }
+    return ready
+  }
   return { ok: true }
 }
 

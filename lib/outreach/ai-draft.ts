@@ -5,6 +5,7 @@
  * is told not to write them.
  */
 import { prisma } from '@/lib/db'
+import { getSecret } from '@/lib/integrations'
 import { outreachConfig } from './config'
 
 export interface DraftStep {
@@ -40,7 +41,7 @@ export async function draftSequence(opts: {
   const signer = outreachConfig().senderName
   const audience = opts.businessType || 'organisations'
 
-  const key = process.env.OPENAI_API_KEY
+  const key = await getSecret('OTHER', 'openai', 'apiKey')
   if (!key) return { steps: templateSteps(offer.title, audience, signer), source: 'template' }
 
   const system = `You write short, honest B2B outreach for McAforo, a Ghanaian software company (websites, school/hospital/church management systems, custom software). Write for owners and managers of ${audience}${opts.location ? ` in ${opts.location}` : ''}.
@@ -63,7 +64,7 @@ ${opts.tone ? `Tone: ${opts.tone}\n` : ''}${opts.extra ? `Extra instructions fro
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        model: (await getSecret('OTHER', 'openai', 'model')) || 'gpt-4o-mini',
         response_format: { type: 'json_object' },
         temperature: 0.6,
         messages: [

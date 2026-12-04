@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireCan } from '@/lib/admin-auth'
+import { maskConfig } from '@/lib/integrations'
 
 export async function GET() {
   const auth = await requireCan('integrations.manage', 'Integration')
@@ -8,7 +9,12 @@ export async function GET() {
   const providers = await prisma.integrationProvider.findMany({
     orderBy: [{ category: 'asc' }, { name: 'asc' }],
   })
-  return NextResponse.json({ providers })
+  return NextResponse.json({
+    providers: providers.map((p) => ({
+      ...p,
+      config: maskConfig((p.config ?? {}) as Record<string, unknown>),
+    })),
+  })
 }
 
 export async function POST(request: NextRequest) {

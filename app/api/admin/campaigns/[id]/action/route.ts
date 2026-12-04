@@ -50,8 +50,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     case 'start': {
       if (campaign.status !== 'DRAFT') return NextResponse.json({ error: 'This campaign has already started.' }, { status: 409 })
       const problems: string[] = []
-      if (campaign.channels.includes('EMAIL') && !emailReady().ok) problems.push(`Email: ${emailReady().reason}`)
-      if (campaign.channels.includes('SMS') && !smsReady().ok) problems.push(`SMS: ${smsReady().reason}`)
+      const email = campaign.channels.includes('EMAIL') ? await emailReady() : { ok: true }
+      const sms = campaign.channels.includes('SMS') ? await smsReady() : { ok: true }
+      if (!email.ok) problems.push(`Email: ${email.reason}`)
+      if (!sms.ok) problems.push(`SMS: ${sms.reason}`)
       if (problems.length) return NextResponse.json({ error: `Can't start yet. ${problems.join('. ')}.` }, { status: 409 })
       await prisma.campaign.update({
         where: { id },
