@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
+import { hasPermission, type Permission } from '@/lib/rbac'
 
 export const ADMIN_ROLES = ['ADMIN', 'PM', 'SUPPORT', 'FINANCE', 'CONTENT_EDITOR'] as const
 
@@ -25,4 +26,22 @@ export async function requireAdmin(
     }
   }
   return { ok: true, session }
+}
+
+/**
+ * RBAC guard: requires an authenticated session whose roles grant `permission`.
+ * Usage: `const auth = await requirePermission('users:write'); if (!auth.ok) return auth.response`
+ */
+export async function requirePermission(
+  permission: Permission
+): Promise<AdminCheckResult> {
+  const result = await requireAdmin()
+  if (!result.ok) return result
+  if (!hasPermission(result.session.roles, permission)) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
+    }
+  }
+  return result
 }

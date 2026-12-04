@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN']
+import { requirePermission } from '@/lib/admin-auth'
 
 const updateRolesSchema = z.object({
   roleIds: z.array(z.string()),
@@ -15,38 +13,53 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession()
+    const auth = await requirePermission('roles:manage')
+    if (!auth.ok) return auth.response
     const { id } = await params
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    // Only ADMIN can modify roles
-    const isAdmin = session.roles?.includes('ADMIN')
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
 
     const body = await request.json()
     const { roleIds } = updateRolesSchema.parse(body)
 
-    // Delete existing roles
-    await prisma.userRole.deleteMany({
-      where: { userId: id },
-    })
-
-    // Add new roles
-    if (roleIds.length > 0) {
-      await prisma.userRole.createMany({
-        data: roleIds.map((roleId) => ({
-          userId: id,
-          roleId,
-        })),
+    // Prevent removing your own ADMIN role (lockout protection)
+    if (auth.session.id === id) {
+      const target = await prisma.user.findUnique({
+        where: { id },
+        include: { userRoles: { include: { role: true } } },
       })
+      const wasAdmin = target?.userRoles.some((ur) => ur.role.name === 'ADMIN')
+      const roleNames = await prisma.role.findMany({
+        where: { id: { in: roleIds } },
+        select: { name: true },
+      })
+      const stillAdmin = roleNames.some((r) => r.name === 'ADMIN')
+      if (wasAdmin && !stillAdmin) {
+        return NextResponse.json(
+          { error: 'You cannot remove your own ADMIN role' },
+          { status: 400 }
+        )
+      }
     }
 
-    // Fetch updated user roles
+    // Validate role IDs exist
+    if (roleIds.length > 0) {
+      const valid = await prisma.role.count({ where: { id: { in: roleIds } } })
+      if (valid !== roleIds.length) {
+        return NextResponse.json({ error: 'Invalid role ID' }, { status: 400 })
+      }
+    }
+
+    // Replace roles atomically
+    await prisma.$transaction([
+      prisma.userRole.deleteMany({ where: { userId: id } }),
+      ...(roleIds.length > 0
+        ? [
+            prisma.userRole.createMany({
+              data: roleIds.map((roleId) => ({ userId: id, roleId })),
+            }),
+          ]
+        : []),
+    ])
+
     const userRoles = await prisma.userRole.findMany({
       where: { userId: id },
       include: { role: true },

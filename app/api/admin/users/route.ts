@@ -2,41 +2,34 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession, hashPassword } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'SUPPORT', 'PM', 'FINANCE']
+import { hashPassword } from '@/lib/auth'
+import { requirePermission } from '@/lib/admin-auth'
 
 const createUserSchema = z.object({
   email: z.string().email(),
   firstName: z.string().min(2),
   lastName: z.string().min(2),
   phone: z.string().optional().nullable(),
-  password: z.string().min(6),
+  password: z.string().min(8),
   companyId: z.string().optional().nullable(),
   roleIds: z.array(z.string()).optional(),
 })
 
 export async function GET() {
   try {
-    const session = await getSession()
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) =>
-      ADMIN_ROLES.includes(role)
-    )
-
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requirePermission('users:read')
+    if (!auth.ok) return auth.response
 
     const users = await prisma.user.findMany({
       include: {
         userRoles: {
           include: {
             role: true,
+          },
+        },
+        companyUsers: {
+          include: {
+            company: { select: { id: true, name: true } },
           },
         },
       },
@@ -55,17 +48,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession()
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    // Only ADMIN can create users
-    const isAdmin = session.roles?.includes('ADMIN')
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requirePermission('users:write')
+    if (!auth.ok) return auth.response
 
     const body = await request.json()
     const data = createUserSchema.parse(body)
