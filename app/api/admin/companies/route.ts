@@ -2,25 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'SUPPORT', 'PM', 'FINANCE']
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET() {
   try {
-    const session = await getSession()
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) =>
-      ADMIN_ROLES.includes(role)
-    )
-
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('companies.read', 'Company')
+    if (!auth.ok) return auth.response
 
     const companies = await prisma.company.findMany({
       include: {
@@ -56,19 +43,8 @@ const createCompanySchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession()
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) =>
-      ADMIN_ROLES.includes(role)
-    )
-
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('companies.manage', 'Company')
+    if (!auth.ok) return auth.response
 
     const body = await request.json()
     const data = createCompanySchema.parse(body)

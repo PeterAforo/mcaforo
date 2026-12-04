@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { revalidateTag } from 'next/cache'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
 
@@ -29,7 +29,7 @@ type Ctx = { params: Promise<{ id: string }> }
  * by first creating parents then children.
  */
 export async function PUT(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('menu.update', 'Menu')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'menu.update', 'Menu')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

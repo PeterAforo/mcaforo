@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { validateSection } from '@/lib/cms/blocks'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
@@ -29,7 +29,7 @@ type Ctx = { params: Promise<{ id: string }> }
  * Returns all sections for the page, ordered.
  */
 export async function GET(_req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('content.read', 'Page')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'content.read', 'Page')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -51,7 +51,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
  * deleted. This matches how the admin block builder saves.
  */
 export async function PUT(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('content.update', 'Page')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'content.update', 'Page')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

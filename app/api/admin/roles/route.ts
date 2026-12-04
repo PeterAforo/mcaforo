@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 
 import { prisma } from '@/lib/db'
-import { requirePermission } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET() {
   try {
-    const auth = await requirePermission('users:read')
+const auth = await requireCan('users.read', 'User')
     if (!auth.ok) return auth.response
 
     const roles = await prisma.role.findMany({

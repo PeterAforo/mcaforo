@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
-import { requirePermission } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 const createUserSchema = z.object({
   email: z.string().email(),
@@ -17,7 +17,7 @@ const createUserSchema = z.object({
 
 export async function GET() {
   try {
-    const auth = await requirePermission('users:read')
+const auth = await requireCan('users.read', 'User')
     if (!auth.ok) return auth.response
 
     const users = await prisma.user.findMany({
@@ -48,7 +48,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requirePermission('users:write')
+const auth = await requireCan('users.manage', 'User')
     if (!auth.ok) return auth.response
 
     const body = await request.json()

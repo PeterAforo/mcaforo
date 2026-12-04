@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('contact.read', 'ContactSubmission')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'contact.read', 'ContactSubmission')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

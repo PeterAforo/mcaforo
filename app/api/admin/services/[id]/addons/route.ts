@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'PM']
+import { requireCan } from '@/lib/admin-auth'
 
 const createAddOnSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -18,15 +16,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession()
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) => ADMIN_ROLES.includes(role))
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('services.manage', 'Service')
+    if (!auth.ok) return auth.response
 
     const { id: serviceId } = await params
     const body = await request.json()

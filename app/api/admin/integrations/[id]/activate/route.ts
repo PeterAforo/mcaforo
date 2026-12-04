@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 // Activating a provider deactivates all other providers in the same category.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('integrations.manage', 'Integration')
   if (!auth.ok) return auth.response
   const { id } = await params
   const target = await prisma.integrationProvider.findUnique({ where: { id } })

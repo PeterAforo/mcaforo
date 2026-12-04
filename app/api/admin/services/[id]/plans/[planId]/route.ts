@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'PM']
+import { requireAdmin, requireCan } from '@/lib/admin-auth'
 
 const updatePlanSchema = z.object({
   name: z.string().min(2).optional(),
@@ -22,15 +20,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; planId: string }> }
 ) {
   try {
-    const session = await getSession()
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) => ADMIN_ROLES.includes(role))
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('services.manage', 'Service')
+    if (!auth.ok) return auth.response
 
     const { planId } = await params
     const body = await request.json()
@@ -57,14 +48,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; planId: string }> }
 ) {
   try {
-    const session = await getSession()
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!session.roles?.includes('ADMIN')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireAdmin(['ADMIN'])
+    if (!auth.ok) return auth.response
 
     const { planId } = await params
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { revalidateTag } from 'next/cache'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
 
@@ -37,7 +37,7 @@ const Schema = z
   .strip()
 
 export async function GET() {
-  const auth = await requireAdmin()
+  const auth = await requireCan('settings.read', 'SiteSettings')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'settings.read', 'SiteSettings')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -52,7 +52,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('settings.update', 'SiteSettings')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'settings.update', 'SiteSettings')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
 import { DEFAULTS, getPageDef, type SiteContentPage } from '@/lib/site-content/schema'
@@ -19,7 +19,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('content.read', 'Page')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'content.read', 'Page')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -32,7 +32,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('content.update', 'Page')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'content.update', 'Page')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

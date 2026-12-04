@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
-import { hasPermission, type Permission } from '@/lib/rbac'
+import { can, type Action, type Resource } from '@/lib/auth/permissions'
 
 export const ADMIN_ROLES = ['ADMIN', 'PM', 'SUPPORT', 'FINANCE', 'CONTENT_EDITOR'] as const
 
@@ -29,15 +29,20 @@ export async function requireAdmin(
 }
 
 /**
- * RBAC guard: requires an authenticated session whose roles grant `permission`.
- * Usage: `const auth = await requirePermission('users:write'); if (!auth.ok) return auth.response`
+ * RBAC guard: authenticated staff session that also holds `action` on
+ * `resource` per the matrix in lib/auth/permissions.ts.
+ *
+ * Usage:
+ *   const auth = await requireCan('content.update', 'Page')
+ *   if (!auth.ok) return auth.response
  */
-export async function requirePermission(
-  permission: Permission
+export async function requireCan(
+  action: Action,
+  resource: Resource
 ): Promise<AdminCheckResult> {
   const result = await requireAdmin()
   if (!result.ok) return result
-  if (!hasPermission(result.session.roles, permission)) {
+  if (!can(result.session, action, resource)) {
     return {
       ok: false,
       response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),

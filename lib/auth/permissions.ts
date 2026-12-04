@@ -46,12 +46,23 @@ export type Action =
   | 'webhook.manage'
   | 'settings.read'
   | 'settings.update'
+  | 'users.read'
   | 'users.manage'
+  | 'users.delete'
   | 'roles.manage'
   | 'integrations.manage'
   | 'activity.read'
   | 'billing.manage'
   | 'portal.manage'
+  | 'tickets.manage'
+  | 'projects.manage'
+  | 'invoices.manage'
+  | 'careers.manage'
+  | 'services.manage'
+  | 'companies.manage'
+  | 'companies.read'
+  | 'billing.read'
+  | 'stats.read'
 
 export type Resource =
   // Content models
@@ -84,6 +95,13 @@ export type Resource =
   | 'AuditLog'
   | 'Billing'
   | 'Portal'
+  | 'Ticket'
+  | 'Project'
+  | 'Invoice'
+  | 'JobListing'
+  | 'Service'
+  | 'Company'
+  | 'Dashboard'
 
 const CONTENT_RESOURCES: ReadonlySet<Resource> = new Set([
   'Page',
@@ -158,25 +176,50 @@ export function can(
     return false
   }
 
-  // PM: read-only on marketing content; manages projects via separate portal
-  // routes (not CMS). No media writes.
+  // PM: marketing content read + projects/tickets/invoices/leads management.
   if (roles.includes('PM')) {
     if (action === 'content.read' && CONTENT_RESOURCES.has(resource)) return true
     if (action === 'media.read') return resource === 'Media'
     if (action === 'activity.read') return resource === 'AuditLog'
+    if (action === 'users.read') return resource === 'User'
+    if (action === 'tickets.manage') return resource === 'Ticket'
+    if (action === 'projects.manage') return resource === 'Project'
+    if (action === 'invoices.manage') return resource === 'Invoice'
+    if (action === 'billing.manage') return resource === 'Billing'
+    if (action === 'contact.read' || action === 'contact.update')
+      return resource === 'ContactSubmission'
+    if (action === 'careers.manage') return resource === 'JobListing'
+    if (action === 'services.manage') return resource === 'Service'
+    if (action === 'companies.manage') return resource === 'Company'
+    if (action === 'companies.read') return resource === 'Company'
+    if (action === 'billing.read') return resource === 'Billing'
+    if (action === 'stats.read') return resource === 'Dashboard'
     return false
   }
 
-  // FINANCE: billing + payment integrations only. No CMS access.
+  // FINANCE: billing + payments + invoices. Read-only user directory.
   if (roles.includes('FINANCE')) {
     if (action === 'billing.manage') return resource === 'Billing'
     if (action === 'integrations.manage') return resource === 'Integration'
+    if (action === 'invoices.manage') return resource === 'Invoice'
+    if (action === 'users.read') return resource === 'User'
+    if (action === 'companies.read') return resource === 'Company'
+    if (action === 'billing.read') return resource === 'Billing'
+    if (action === 'stats.read') return resource === 'Dashboard'
+    if (action === 'activity.read') return resource === 'AuditLog'
     return false
   }
 
-  // SUPPORT: portal tickets only. No CMS access.
+  // SUPPORT: portal tickets + leads inbox + read-only user directory.
   if (roles.includes('SUPPORT')) {
     if (action === 'portal.manage') return resource === 'Portal'
+    if (action === 'tickets.manage') return resource === 'Ticket'
+    if (action === 'contact.read' || action === 'contact.update')
+      return resource === 'ContactSubmission'
+    if (action === 'users.read') return resource === 'User'
+    if (action === 'companies.read') return resource === 'Company'
+    if (action === 'billing.read') return resource === 'Billing'
+    if (action === 'stats.read') return resource === 'Dashboard'
     return false
   }
 

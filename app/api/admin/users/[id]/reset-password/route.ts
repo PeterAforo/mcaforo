@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { prisma } from '@/lib/db'
-import { requirePermission } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { generateToken } from '@/lib/auth'
 import { sendEmail } from '@/lib/email'
 import { absoluteUrl } from '@/lib/utils'
@@ -15,7 +15,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission('users:reset-password')
+const auth = await requireCan('users.manage', 'User')
     if (!auth.ok) return auth.response
     const { id } = await params
 

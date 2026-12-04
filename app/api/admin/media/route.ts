@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 
 export const runtime = 'nodejs'
@@ -22,7 +22,7 @@ const ListQuerySchema = z.object({
  *   ?search=foo      ?page=1&limit=40
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.read', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.read', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

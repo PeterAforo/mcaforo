@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { BLOCK_LIST } from '@/lib/cms/blocks'
 
 export const runtime = 'nodejs'
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  * can hydrate a new block instantly without an extra round-trip.
  */
 export async function GET() {
-  const auth = await requireAdmin()
+  const auth = await requireCan('content.read', 'Page')
   if (!auth.ok) return auth.response
 
   const catalogue = BLOCK_LIST.map((b) => ({

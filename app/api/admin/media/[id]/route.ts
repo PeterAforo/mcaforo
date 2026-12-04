@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { deleteMedia } from '@/lib/media/upload'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
@@ -22,7 +22,7 @@ const UpdateSchema = z
 type Ctx = { params: Promise<{ id: string }> }
 
 export async function GET(_req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.read', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.read', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -42,7 +42,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 }
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.update', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.update', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -81,7 +81,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.delete', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.delete', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

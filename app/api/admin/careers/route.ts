@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 
+import { requireCan } from '@/lib/admin-auth'
+
 export async function GET() {
   try {
+    const auth = await requireCan('careers.manage', 'JobListing')
+    if (!auth.ok) return auth.response
+
     const jobs = await (prisma as any).jobListing.findMany({
       orderBy: { createdAt: 'desc' },
       include: { _count: { select: { applications: true } } },
@@ -17,6 +22,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireCan('careers.manage', 'JobListing')
+    if (!auth.ok) return auth.response
+
     const body = await request.json()
     const { title, department, location, type, description, requirements, benefits, salaryMin, salaryMax, currency, status, isFeatured, closesAt } = body
 

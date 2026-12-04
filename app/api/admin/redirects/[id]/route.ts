@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { revalidateTag } from 'next/cache'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
 
@@ -20,7 +20,7 @@ const Patch = z.object({
 type Ctx = { params: Promise<{ id: string }> }
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('redirect.manage', 'Redirect')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'redirect.manage', 'Redirect')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -48,7 +48,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, ctx: Ctx) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('redirect.manage', 'Redirect')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'redirect.manage', 'Redirect')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

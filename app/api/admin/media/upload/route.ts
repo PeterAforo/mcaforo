@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 import { uploadMedia, MediaUploadError } from '@/lib/media/upload'
 import { recordAudit, auditContextFromSession } from '@/lib/cms/audit'
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
  *   caption: string (optional)
  */
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.upload', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.upload', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

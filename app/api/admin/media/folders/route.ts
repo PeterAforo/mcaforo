@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 import { can } from '@/lib/auth/permissions'
 
 export const runtime = 'nodejs'
@@ -24,7 +24,7 @@ const CreateFolderSchema = z
   .strict()
 
 export async function GET(_req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.read', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.read', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -40,7 +40,7 @@ export async function GET(_req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('media.update', 'Media')
   if (!auth.ok) return auth.response
   if (!can(auth.session, 'media.update', 'Media')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

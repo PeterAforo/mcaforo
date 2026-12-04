@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
+import { requireCan } from '@/lib/admin-auth'
+
 const schema = z.object({
   action: z.enum(['generate_blog', 'optimize_seo', 'summarize', 'generate_cta', 'rewrite']),
   content: z.string().optional(),
@@ -20,6 +22,9 @@ const systemPrompts: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireCan('content.update', 'BlogPost')
+    if (!auth.ok) return auth.response
+
     const body = await request.json()
     const { action, content, topic, tone, keywords } = schema.parse(body)
 

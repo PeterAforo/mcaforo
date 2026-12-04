@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'PM']
+import { requireCan } from '@/lib/admin-auth'
 
 const createServiceSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -15,15 +13,8 @@ const createServiceSchema = z.object({
 
 export async function GET() {
   try {
-    const session = await getSession()
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) => ADMIN_ROLES.includes(role))
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('services.manage', 'Service')
+    if (!auth.ok) return auth.response
 
     const services = await prisma.service.findMany({
       include: {
@@ -52,15 +43,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession()
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) => ADMIN_ROLES.includes(role))
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const auth = await requireCan('services.manage', 'Service')
+    if (!auth.ok) return auth.response
 
     const body = await request.json()
     const data = createServiceSchema.parse(body)

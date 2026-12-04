@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requirePermission } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 const updateRolesSchema = z.object({
   roleIds: z.array(z.string()),
@@ -13,7 +13,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission('roles:manage')
+const auth = await requireCan('roles.manage', 'Role')
     if (!auth.ok) return auth.response
     const { id } = await params
 

@@ -2,29 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-
-const ADMIN_ROLES = ['ADMIN', 'SUPPORT', 'PM', 'FINANCE']
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession()
+    const auth = await requireCan('companies.read', 'Company')
+    if (!auth.ok) return auth.response
     const { id } = await params
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) =>
-      ADMIN_ROLES.includes(role)
-    )
-
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
 
     const company = await prisma.company.findUnique({
       where: { id },
@@ -79,20 +66,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession()
+    const auth = await requireCan('companies.manage', 'Company')
+    if (!auth.ok) return auth.response
     const { id } = await params
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const hasAdminRole = session.roles?.some((role: string) =>
-      ADMIN_ROLES.includes(role)
-    )
-
-    if (!hasAdminRole) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
 
     const body = await request.json()
     const data = updateCompanySchema.parse(body)

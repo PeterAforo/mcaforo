@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('integrations.manage', 'Integration')
   if (!auth.ok) return auth.response
   const { id } = await params
   const provider = await prisma.integrationProvider.findUnique({ where: { id } })
@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('integrations.manage', 'Integration')
   if (!auth.ok) return auth.response
   const { id } = await params
   const body = await req.json()
@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('integrations.manage', 'Integration')
   if (!auth.ok) return auth.response
   const { id } = await params
   await prisma.integrationProvider.delete({ where: { id } })

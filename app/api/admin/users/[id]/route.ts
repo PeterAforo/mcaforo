@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
-import { requirePermission } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission('users:read')
+const auth = await requireCan('users.read', 'User')
     if (!auth.ok) return auth.response
     const { id } = await params
 
@@ -62,7 +62,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission('users:write')
+const auth = await requireCan('users.manage', 'User')
     if (!auth.ok) return auth.response
     const { id } = await params
 
@@ -112,7 +112,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission('users:delete')
+const auth = await requireCan('users.delete', 'User')
     if (!auth.ok) return auth.response
     const { id } = await params
 

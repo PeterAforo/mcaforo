@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireCan } from '@/lib/admin-auth'
 
 export async function GET() {
-  const auth = await requireAdmin()
+  const auth = await requireCan('menu.read', 'Menu')
   if (!auth.ok) return auth.response
   const menus = await prisma.menu.findMany({
     include: {
@@ -19,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdmin()
+  const auth = await requireCan('menu.manage', 'Menu')
   if (!auth.ok) return auth.response
   try {
     const body = await request.json()
