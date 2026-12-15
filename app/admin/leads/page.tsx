@@ -17,7 +17,9 @@ import {
   Search,
   Star,
   X,
+  UserCheck,
 } from 'lucide-react'
+import { ConvertDialog } from './_components/convert-dialog'
 
 interface Prospect {
   id: string
@@ -411,6 +413,7 @@ function Drawer({
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const locked = prospect.status === 'DO_NOT_CONTACT' || prospect.status === 'CONVERTED'
+  const [converting, setConverting] = useState(false)
 
   async function save() {
     setSaving(true)
@@ -508,13 +511,28 @@ function Drawer({
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button
-                disabled={busy}
-                onClick={() => onAction('approve')}
-                className="flex items-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background disabled:opacity-40"
-              >
-                <Check className="h-3.5 w-3.5" /> Approve for campaigns
-              </button>
+              {prospect.status === 'INTERESTED' || prospect.status === 'CONTACTED' ? (
+                <button
+                  disabled={busy}
+                  onClick={() => setConverting(true)}
+                  className="flex items-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background disabled:opacity-40"
+                >
+                  <UserCheck className="h-3.5 w-3.5" /> Convert to client
+                </button>
+              ) : (
+                <>
+                  <button
+                    disabled={busy || prospect.status === 'APPROVED'}
+                    onClick={() => onAction('approve')}
+                    className="flex items-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background disabled:opacity-40"
+                  >
+                    <Check className="h-3.5 w-3.5" /> {prospect.status === 'APPROVED' ? 'Approved' : 'Approve for campaigns'}
+                  </button>
+                  <BulkButton disabled={busy} onClick={() => setConverting(true)} icon={<UserCheck className="h-3.5 w-3.5" />}>
+                    Convert to client
+                  </BulkButton>
+                </>
+              )}
               <BulkButton disabled={busy} onClick={() => onAction('reject')} icon={<X className="h-3.5 w-3.5" />}>
                 Not a fit
               </BulkButton>
@@ -529,6 +547,7 @@ function Drawer({
           </p>
         </div>
       </aside>
+      {converting && <ConvertDialog prospectId={prospect.id} onClose={() => setConverting(false)} onDone={onSaved} />}
     </div>
   )
 }

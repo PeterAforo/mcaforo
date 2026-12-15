@@ -41,6 +41,10 @@ export async function POST(request: NextRequest) {
         passwordHash,
         passwordResetToken: null,
         passwordResetExpires: null,
+        // Using a link sent to this address proves they own it (also how
+        // client invites from "Convert to client" get activated).
+        emailVerified: true,
+        ...(user.status === 'PENDING' ? { status: 'ACTIVE' as const } : {}),
       },
     })
 
