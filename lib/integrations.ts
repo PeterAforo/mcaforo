@@ -65,6 +65,14 @@ const ENV_FALLBACKS: Record<string, Record<string, string>> = {
   'OTHER:google_places': {
     apiKey: 'GOOGLE_PLACES_API_KEY',
   },
+  'OTHER:whatsapp': {
+    accessToken: 'WHATSAPP_ACCESS_TOKEN',
+    phoneNumberId: 'WHATSAPP_PHONE_NUMBER_ID',
+    templateLanguage: 'WHATSAPP_TEMPLATE_LANGUAGE',
+    templateInvoiceReminder: 'WHATSAPP_TEMPLATE_INVOICE_REMINDER',
+    templatePaymentReceived: 'WHATSAPP_TEMPLATE_PAYMENT_RECEIVED',
+    templateMilestoneCompleted: 'WHATSAPP_TEMPLATE_MILESTONE_COMPLETED',
+  },
 }
 
 /**

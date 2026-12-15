@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { runDueScheduledJobs } from '@/lib/cms/publish'
 import { processDueOutreach } from '@/lib/outreach/engine'
+import { runClientReminders } from '@/lib/client-notify/reminders'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -32,5 +33,15 @@ export async function GET(req: NextRequest) {
     console.error('[cron] outreach failed', err)
     outreach = { error: 'failed' }
   }
-  return NextResponse.json({ processed: count, outreach, at: new Date().toISOString() })
+  // Client reminders/updates: every 15 minutes is plenty (each message is sent once).
+  let reminders: unknown = null
+  if (new Date().getUTCMinutes() % 15 === 0 || req.nextUrl.searchParams.get('reminders') === '1') {
+    try {
+      reminders = await runClientReminders()
+    } catch (err) {
+      console.error('[cron] client reminders failed', err)
+      reminders = { error: 'failed' }
+    }
+  }
+  return NextResponse.json({ processed: count, outreach, reminders, at: new Date().toISOString() })
 }

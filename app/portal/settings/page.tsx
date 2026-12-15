@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { useToast } from '@/components/ui/use-toast'
+import { NotificationChannels } from './_components/notification-channels'
 
 export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false)
@@ -186,34 +187,11 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Notifications</CardTitle>
           <CardDescription>
-            Manage your notification preferences
+            Choose how we keep you updated about invoices and project progress
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Email notifications</p>
-                <p className="text-sm text-muted-foreground">
-                  Receive email updates about your projects and tickets
-                </p>
-              </div>
-              <Button variant="outline" size="sm">
-                Enabled
-              </Button>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">SMS notifications</p>
-                <p className="text-sm text-muted-foreground">
-                  Receive SMS alerts for urgent updates
-                </p>
-              </div>
-              <Button variant="outline" size="sm">
-                Disabled
-              </Button>
-            </div>
-          </div>
+          <NotificationChannels />
         </CardContent>
       </Card>
     </div>

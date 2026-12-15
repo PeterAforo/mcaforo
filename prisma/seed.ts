@@ -478,6 +478,7 @@ async function main() {
     { category: 'PAYMENT' as const, provider: 'theteller', name: 'theTeller', description: 'Ghana payment gateway (cards + mobile money)', config: { merchantId: '', apiUser: '', apiKey: '', testApiKey: '', environment: 'test', apiBase: '', checkoutBase: '' }, isActive: false },
     { category: 'OTHER' as const, provider: 'openai', name: 'OpenAI', description: 'AI content drafting and assistance', config: { apiKey: '', model: 'gpt-4o-mini' }, isActive: false },
     { category: 'OTHER' as const, provider: 'google_places', name: 'Google Places', description: 'Lead finder business search', config: { apiKey: '' }, isActive: false },
+    { category: 'OTHER' as const, provider: 'whatsapp', name: 'WhatsApp Business', description: 'Client updates on WhatsApp (Meta Cloud API, approved templates, opted-in clients only)', config: { accessToken: '', phoneNumberId: '', templateLanguage: 'en', templateInvoiceReminder: '', templatePaymentReceived: '', templateMilestoneCompleted: '' }, isActive: false },
   ]
 
   for (const ip of integrationProviders) {
