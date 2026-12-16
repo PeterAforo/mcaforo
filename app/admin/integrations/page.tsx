@@ -72,10 +72,13 @@ export default function IntegrationsPage() {
     }
   }
 
-  const activate = async (id: string) => {
+  const activate = async (id: string, category: string) => {
     const res = await fetch(`/api/admin/integrations/${id}/activate`, { method: 'POST' })
     if (res.ok) {
-      toast({ title: 'Provider activated', description: 'Other providers in this category have been deactivated.' })
+      toast({
+        title: 'Provider activated',
+        description: category === 'OTHER' ? 'It is now switched on.' : 'Other providers in this category have been deactivated.',
+      })
       load()
     }
   }
@@ -130,7 +133,7 @@ export default function IntegrationsPage() {
                           <Settings2 className="mr-2 h-4 w-4" />Configure
                         </Button>
                         {!p.isActive && (
-                          <Button size="sm" onClick={() => activate(p.id)}>
+                          <Button size="sm" onClick={() => activate(p.id, p.category)}>
                             <Power className="mr-2 h-4 w-4" />Activate
                           </Button>
                         )}

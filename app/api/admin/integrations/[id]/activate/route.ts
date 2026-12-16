@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireCan } from '@/lib/admin-auth'
 
-// Activating a provider deactivates all other providers in the same category.
+// Activating a payment/SMS/email provider deactivates the others in its category
+// (one gateway at a time). "Other" providers (OpenAI, Google Places,
+// WhatsApp…) are separate services, so they can all be active together.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireCan('integrations.manage', 'Integration')
   if (!auth.ok) return auth.response
@@ -10,9 +12,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   const target = await prisma.integrationProvider.findUnique({ where: { id } })
   if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
+  const exclusive = target.category !== 'OTHER'
   await prisma.$transaction([
     prisma.integrationProvider.updateMany({
-      where: { category: target.category, NOT: { id } },
+      where: exclusive ? { category: target.category, NOT: { id } } : { id: '__none__' },
       data: { isActive: false, isDefault: false },
     }),
     prisma.integrationProvider.update({
