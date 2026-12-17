@@ -188,7 +188,7 @@ export async function convertProspect(prospectId: string, input: ConvertInput) {
     })
 
     return { company, project, invoice, userId }
-  })
+  }, { timeout: 20000, maxWait: 10000 })
 
   let emailed = false
   if (input.sendWelcome) {
