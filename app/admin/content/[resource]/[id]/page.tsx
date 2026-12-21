@@ -65,6 +65,7 @@ const FIELDS: Record<string, FieldDef[]> = {
     { key: 'results.icon', label: 'Icon on the card (Lucide name, e.g. Globe, Database, Smartphone)', type: 'string' },
     { key: 'results.tags', label: 'Tags shown on the card', type: 'stringArray' },
     { key: 'results.highlights', label: 'Key results (shown when client details are switched on)', type: 'stringArray' },
+    { key: 'results.url', label: 'Live website (shown as a "Visit site" link when client details are switched on)', type: 'string', placeholder: 'https://' },
     { key: 'gallery', label: 'Gallery (URLs)', type: 'stringArray' },
     { key: 'year', label: 'Year', type: 'number' },
     { key: 'isFeatured', label: 'Featured', type: 'boolean' },
