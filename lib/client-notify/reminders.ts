@@ -15,6 +15,7 @@ import { sendEmail } from '@/lib/email'
 import { absoluteUrl } from '@/lib/utils'
 import { inSendWindow } from '@/lib/outreach/config'
 import { alreadySent, button, esc, notifyCompany, wrapEmail } from './notify'
+import { amountDueNow, nextUnpaid } from '@/lib/invoices/payments'
 
 const DAY = 86_400_000
 
@@ -49,13 +50,28 @@ function stageFor(daysPastDue: number): Stage | null {
 export async function runInvoiceReminders(now = new Date()) {
   const invoices = await prisma.invoice.findMany({
     where: { status: { in: ['SENT', 'OVERDUE'] }, dueDate: { not: null }, createdAt: { gte: startDate() } },
-    select: { id: true, invoiceNumber: true, companyId: true, total: true, amountPaid: true, currency: true, dueDate: true, status: true },
+    select: {
+      id: true,
+      invoiceNumber: true,
+      companyId: true,
+      total: true,
+      amountPaid: true,
+      currency: true,
+      dueDate: true,
+      status: true,
+      installments: { select: { number: true, amount: true, amountPaid: true, dueDate: true }, orderBy: { number: 'asc' } },
+    },
     take: 500,
   })
   let sent = 0
   for (const inv of invoices) {
     const balance = Number(inv.total) - Number(inv.amountPaid)
     if (balance <= 0.009) continue
+    // Instalment plans: remind about the instalment that is due, once per instalment.
+    const inst = inv.installments.length ? nextUnpaid(inv.installments) : null
+    const dueNow = inst ? amountDueNow(inv, now) : balance
+    const instTag = inst ? ` (instalment ${inst.number} of ${inv.installments.length})` : ''
+    const keyBase = inst ? `invoice:${inv.id}:i${inst.number}` : `invoice:${inv.id}`
     const days = dayIndex(now) - dayIndex(inv.dueDate!)
     if (days > 0 && inv.status === 'SENT') {
       await prisma.invoice.update({ where: { id: inv.id }, data: { status: 'OVERDUE' } })
@@ -63,18 +79,18 @@ export async function runInvoiceReminders(now = new Date()) {
     const stage = stageFor(days)
     if (!stage) continue
     const payUrl = absoluteUrl(`/portal/invoices/${inv.id}/pay`)
-    const amount = money(balance, inv.currency)
+    const amount = money(dueNow, inv.currency)
     const due = fmtDate(inv.dueDate!)
     const lead =
       stage === 'due_soon'
-        ? `A friendly reminder that invoice <strong>${inv.invoiceNumber}</strong> for <strong>${amount}</strong> is due on ${due}.`
+        ? `A friendly reminder that invoice <strong>${inv.invoiceNumber}</strong>${instTag} for <strong>${amount}</strong> is due on ${due}.`
         : stage === 'due_today'
-          ? `Invoice <strong>${inv.invoiceNumber}</strong> for <strong>${amount}</strong> is due today.`
-          : `Invoice <strong>${inv.invoiceNumber}</strong> for <strong>${amount}</strong> was due on ${due} and is now ${days} days overdue.`
+          ? `Invoice <strong>${inv.invoiceNumber}</strong>${instTag} for <strong>${amount}</strong> is due today.`
+          : `Invoice <strong>${inv.invoiceNumber}</strong>${instTag} for <strong>${amount}</strong> was due on ${due} and is now ${days} days overdue.`
     const smsLead =
       stage === 'due_soon' ? `is due ${due}` : stage === 'due_today' ? 'is due today' : `is ${days} days overdue`
     sent += await notifyCompany(inv.companyId, {
-      key: `invoice:${inv.id}:${stage}`,
+      key: `${keyBase}:${stage}`,
       subject:
         stage === 'due_soon' || stage === 'due_today'
           ? `Reminder: invoice ${inv.invoiceNumber} ${stage === 'due_today' ? 'is due today' : `due ${due}`}`
@@ -82,7 +98,7 @@ export async function runInvoiceReminders(now = new Date()) {
       html: (name) =>
         `<p>Hi ${name},</p><p>${lead}</p><p>You can pay securely by mobile money or card:</p>${button(payUrl, 'Pay now')}
 <p style="font-size:13px;color:#6b655a">Already paid? Thank you, please ignore this message. If anything is unclear, just reply to this email.</p>`,
-      sms: `McAforo: Invoice ${inv.invoiceNumber} (${amount}) ${smsLead}. Pay: ${payUrl}`,
+      sms: `McAforo: Invoice ${inv.invoiceNumber}${instTag} (${amount}) ${smsLead}. Pay: ${payUrl}`,
       whatsapp: {
         template: 'templateInvoiceReminder',
         // {{1}} name, {{2}} invoice no., {{3}} amount, {{4}} due date, {{5}} pay link

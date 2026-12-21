@@ -8,6 +8,7 @@ export async function GET() {
   const recurring = await prisma.recurringInvoice.findMany({
     include: {
       company: { select: { id: true, name: true } },
+      project: { select: { id: true, name: true } },
       _count: { select: { invoices: true } },
     },
     orderBy: { createdAt: 'desc' },

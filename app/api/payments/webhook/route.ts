@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyWebhookSignature, verifyTransaction } from '@/lib/flutterwave'
 import { sendEmail } from '@/lib/email'
+import { applyPayment } from '@/lib/invoices/payments'
 
 export async function POST(request: NextRequest) {
   try {
@@ -54,21 +55,16 @@ export async function POST(request: NextRequest) {
         const verification = await verifyTransaction(transactionId.toString())
 
         if (verification.status === 'successful') {
-          // Update transaction
-          await prisma.transaction.update({
-            where: { id: transaction.id },
-            data: {
-              status: 'SUCCESSFUL',
-              flutterwaveRef: transactionId.toString(),
-            },
-          })
-
-          // Update invoice
-          await prisma.invoice.update({
-            where: { id: transaction.invoiceId },
-            data: {
-              status: 'PAID',
-            },
+          // Update transaction and apply the amount to the invoice (handles instalments)
+          await prisma.$transaction(async (tx) => {
+            await tx.transaction.update({
+              where: { id: transaction.id },
+              data: {
+                status: 'SUCCESSFUL',
+                flutterwaveRef: transactionId.toString(),
+              },
+            })
+            await applyPayment(transaction.invoiceId, Number(transaction.amount), { tx })
           })
 
           // Send confirmation emails

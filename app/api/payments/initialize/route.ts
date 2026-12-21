@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import { initializeCheckout, generateTransactionId } from '@/lib/theteller'
 import { absoluteUrl } from '@/lib/utils'
+import { amountDueNow } from '@/lib/invoices/payments'
 
 const initializeSchema = z.object({
   invoiceId: z.string().min(1, 'Invoice ID is required'),
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
             },
           },
         },
+        installments: { orderBy: { number: 'asc' } },
       },
     })
 
@@ -50,6 +52,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // With an instalment plan the client pays what is due now, not the whole invoice.
+    const amount = amountDueNow(invoice)
+    if (amount <= 0) {
+      return NextResponse.json({ error: 'Nothing is due on this invoice' }, { status: 400 })
+    }
+
     // theTeller requires a unique 12-digit numeric transaction reference
     const txRef = generateTransactionId()
 
@@ -57,7 +65,7 @@ export async function POST(request: NextRequest) {
     await prisma.transaction.create({
       data: {
         invoiceId: invoice.id,
-        amount: Number(invoice.total),
+        amount,
         currency: invoice.currency,
         txRef,
         status: 'PENDING',
@@ -66,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     // Initialize theTeller hosted checkout
     const { paymentLink } = await initializeCheckout({
-      amount: Number(invoice.total),
+      amount,
       email: session.email,
       description: `Invoice ${invoice.invoiceNumber} - McAforo`,
       transactionId: txRef,

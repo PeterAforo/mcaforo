@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
+import { nextInvoiceNumber } from '@/lib/invoices/schedule'
 
 const createInvoiceSchema = z.object({
   companyId: z.string().min(1),
@@ -87,13 +88,7 @@ export async function POST(request: NextRequest) {
     const totalAmount = subtotal + data.tax - data.discount
 
     // Generate invoice number
-    const lastInvoice = await prisma.invoice.findFirst({
-      orderBy: { createdAt: 'desc' },
-    })
-    const invoiceCount = lastInvoice
-      ? parseInt(lastInvoice.invoiceNumber.split('-')[1]) + 1
-      : 1
-    const invoiceNumber = `INV-${invoiceCount.toString().padStart(5, '0')}`
+    const invoiceNumber = await nextInvoiceNumber(prisma)
 
     // Create invoice with line items
     const invoice = await prisma.invoice.create({

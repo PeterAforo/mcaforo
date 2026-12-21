@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { verifyTransactionStatus } from '@/lib/theteller'
 import { sendEmail } from '@/lib/email'
+import { applyPayment } from '@/lib/invoices/payments'
 
 const verifySchema = z.object({
   transactionId: z.string().min(1, 'Transaction ID is required'),
@@ -53,21 +54,16 @@ export async function POST(request: NextRequest) {
     const verification = await verifyTransactionStatus(txRef)
 
     if (verification.status === 'successful') {
-      // Update transaction
-      await prisma.transaction.update({
-        where: { id: transaction.id },
-        data: {
-          status: 'SUCCESSFUL',
-          flutterwaveRef: txRef,
-        },
-      })
-
-      // Update invoice
-      await prisma.invoice.update({
-        where: { id: transaction.invoiceId },
-        data: {
-          status: 'PAID',
-        },
+      // Update transaction and apply the amount to the invoice (handles instalments)
+      await prisma.$transaction(async (tx) => {
+        await tx.transaction.update({
+          where: { id: transaction.id },
+          data: {
+            status: 'SUCCESSFUL',
+            flutterwaveRef: txRef,
+          },
+        })
+        await applyPayment(transaction.invoiceId, Number(transaction.amount), { tx })
       })
 
       // Send confirmation email to all company users
