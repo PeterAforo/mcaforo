@@ -16,6 +16,8 @@ export interface ProjectItem {
   icon: string
   tags: string[]
   results: string[]
+  /** Type of work, e.g. "Website development". Shown above the client name. */
+  service: string
   /** Live site, linked from the card when client details are shown. */
   url?: string | null
 }
@@ -80,7 +82,7 @@ export function ProjectsContent({ projects, content: c }: { projects: ProjectIte
                     {project.image && (
                       <Image
                         src={project.image}
-                        alt={project.title}
+                        alt={`${project.client}: ${project.title}`}
                         fill
                         sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"
                         className="object-cover group-hover:scale-110 transition-transform duration-700"
@@ -93,8 +95,8 @@ export function ProjectsContent({ projects, content: c }: { projects: ProjectIte
                       </div>
                     </div>
                     <div className="absolute bottom-4 left-4 right-4">
-                      <span className="text-white/80 text-xs font-medium uppercase tracking-wider">{show ? project.client : c.list.sampleLabel}</span>
-                      <h3 className="font-display text-xl text-white mt-1">{project.title}</h3>
+                      <span className="text-white/80 text-xs font-medium uppercase tracking-wider">{project.service}</span>
+                      <h3 className="font-display text-xl text-white mt-1">{project.client}</h3>
                     </div>
                   </div>
 
@@ -128,14 +130,15 @@ export function ProjectsContent({ projects, content: c }: { projects: ProjectIte
                     </div>
                     )}
 
-                    {show && project.url && (
+                    {project.url && (
                       <a
                         href={project.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-4 inline-flex items-center gap-1 self-start text-xs font-semibold text-foreground underline-offset-4 hover:underline"
                       >
-                        Visit site <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
+                        Visit {project.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+                        <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
                       </a>
                     )}
                   </div>

@@ -270,6 +270,7 @@ export interface SiteScan {
     tags: string[]
     highlights: string[]
     year: number | null
+    service: string
   }
 }
 
@@ -426,6 +427,12 @@ export async function scanSite(input: string): Promise<SiteScan> {
       tags,
       highlights: features.slice(0, 4),
       year: year ?? new Date().getFullYear(),
+      service:
+        industry.key === 'ecommerce' || tech.some((t) => t === 'WooCommerce' || t === 'Shopify')
+          ? 'E-commerce website'
+          : features.includes('Secure login portal')
+          ? 'Web portal'
+          : 'Website development',
     },
   }
 }
