@@ -140,7 +140,8 @@ export async function runMilestoneUpdates(now = new Date()) {
 export async function runPaymentReceipts(now = new Date()) {
   const since = new Date(Math.max(startDate().getTime(), now.getTime() - 3 * DAY))
   const txs = await prisma.transaction.findMany({
-    where: { status: 'SUCCESSFUL', updatedAt: { gte: since } },
+    // Manually recorded payments (txRef MAN-…) only get a receipt when the admin sends one.
+    where: { status: 'SUCCESSFUL', updatedAt: { gte: since }, NOT: { txRef: { startsWith: 'MAN-' } } },
     include: { invoice: { select: { invoiceNumber: true, companyId: true } } },
     take: 200,
   })
