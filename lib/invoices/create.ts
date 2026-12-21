@@ -120,22 +120,37 @@ export async function issueRecurring(recurringId: string, now = new Date(), opts
   })
   if (claimed.count === 0) return null
 
-  const invoice = await createInvoice({
-    companyId: r.companyId,
-    projectId: r.projectId,
-    recurringInvoiceId: r.id,
-    items: t.items,
-    tax: Number(r.tax),
-    discount: Number(r.discount),
-    notes: t.notes,
-    lateFeePercent: r.lateFeePercent != null ? Number(r.lateFeePercent) : null,
-    status: send ? 'SENT' : 'DRAFT',
-    dueDate: addDays(issueDate, r.dueDays),
-    installments:
-      t.plan.type === 'INSTALLMENTS'
-        ? t.plan.installments.map((p) => ({ label: p.label, amount: p.amount, dueDate: addDays(issueDate, p.daysAfterIssue) }))
-        : undefined,
-  })
+  let invoice
+  try {
+    invoice = await createInvoice({
+      companyId: r.companyId,
+      projectId: r.projectId,
+      recurringInvoiceId: r.id,
+      items: t.items,
+      tax: Number(r.tax),
+      discount: Number(r.discount),
+      notes: t.notes,
+      lateFeePercent: r.lateFeePercent != null ? Number(r.lateFeePercent) : null,
+      status: send ? 'SENT' : 'DRAFT',
+      dueDate: addDays(issueDate, r.dueDays),
+      installments:
+        t.plan.type === 'INSTALLMENTS'
+          ? t.plan.installments.map((p) => ({ label: p.label, amount: p.amount, dueDate: addDays(issueDate, p.daysAfterIssue) }))
+          : undefined,
+    })
+  } catch (e) {
+    // Undo the claim so the next cron run retries this period instead of skipping it.
+    await prisma.recurringInvoice.updateMany({
+      where: { id: r.id, nextIssueDate: next },
+      data: {
+        nextIssueDate: r.nextIssueDate,
+        lastIssuedAt: r.lastIssuedAt,
+        isActive: r.isActive,
+        templateJson: t as unknown as Prisma.InputJsonValue,
+      },
+    })
+    throw e
+  }
   if (send) {
     try {
       await sendInvoiceIssued(invoice.id)

@@ -56,16 +56,20 @@ export async function POST(request: NextRequest) {
 
         if (verification.status === 'successful') {
           // Update transaction and apply the amount to the invoice (handles instalments)
-          await prisma.$transaction(async (tx) => {
-            await tx.transaction.update({
-              where: { id: transaction.id },
-              data: {
-                status: 'SUCCESSFUL',
-                flutterwaveRef: transactionId.toString(),
-              },
+          // Claim the transaction first so a duplicate confirmation can't be counted twice.
+          const applied = await prisma.$transaction(async (tx) => {
+            const claimed = await tx.transaction.updateMany({
+              where: { id: transaction.id, status: { not: 'SUCCESSFUL' } },
+              data: { status: 'SUCCESSFUL', flutterwaveRef: transactionId.toString() },
             })
-            await applyPayment(transaction.invoiceId, Number(transaction.amount), { tx })
+            if (claimed.count === 1) {
+              await applyPayment(transaction.invoiceId, Number(transaction.amount), { tx })
+            }
+            return claimed.count === 1
           })
+          if (!applied) {
+            return NextResponse.json({ status: 'ok' })
+          }
 
           // Send confirmation emails
           const users = transaction.invoice.company.companyUsers.map(
