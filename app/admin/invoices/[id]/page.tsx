@@ -1,21 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Send, Download, Edit, Trash2, CheckCircle } from 'lucide-react'
+import { ArrowLeft, Ban, Briefcase, CheckCircle, Loader2, Plus, Repeat, Send, Trash2, Wallet } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,25 +30,48 @@ interface InvoiceItem {
   id: string
   description: string
   quantity: number
-  unitPrice: number
-  total: number
+  unitPrice: string
+  total: string
 }
-
+interface Installment {
+  id: string
+  number: number
+  label: string | null
+  amount: string
+  amountPaid: string
+  dueDate: string
+  paidAt: string | null
+}
+interface Txn {
+  id: string
+  amount: string
+  status: string
+  paymentMethod: string | null
+  txRef: string
+  createdAt: string
+  rawPayload: { manual?: boolean; reference?: string | null; paidAt?: string } | null
+}
 interface Invoice {
   id: string
   invoiceNumber: string
-  subtotal: number
-  tax: number
-  discount: number
-  total: number
+  subtotal: string
+  tax: string
+  discount: string
+  total: string
+  amountPaid: string
   currency: string
   status: string
   dueDate: string | null
   paidAt: string | null
   notes: string | null
+  lateFeePercent: string | null
   createdAt: string
-  company: { id: string; name: string; email: string | null }
+  company: { id: string; name: string; email: string | null; phone: string | null }
+  project: { id: string; name: string } | null
+  recurringInvoice: { id: string; name: string; cycle: string } | null
   items: InvoiceItem[]
+  installments: Installment[]
+  transactions: Txn[]
 }
 
 const statusColors: Record<string, string> = {
@@ -62,99 +82,108 @@ const statusColors: Record<string, string> = {
   CANCELLED: 'bg-red-500/10 text-red-600',
 }
 
+const CYCLE_LABEL: Record<string, string> = {
+  WEEKLY: 'weekly',
+  MONTHLY: 'monthly',
+  QUARTERLY: 'quarterly',
+  SEMI_ANNUAL: 'every 6 months',
+  YEARLY: 'annually',
+}
+
+const money = (n: number | string) =>
+  `GH₵ ${Number(n).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const day = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+
 export default function InvoiceDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { toast } = useToast()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [loading, setLoading] = useState(true)
-  const [sending, setSending] = useState(false)
-  const [markingPaid, setMarkingPaid] = useState(false)
+  const [busy, setBusy] = useState<null | 'send' | 'cancel'>(null)
+  const [payOpen, setPayOpen] = useState(false)
+  const [pay, setPay] = useState({ amount: 0, method: 'MOMO', reference: '', paidAt: '', notifyClient: true })
+  const [paying, setPaying] = useState(false)
 
-  useEffect(() => {
-    async function fetchInvoice() {
-      try {
-        const res = await fetch(`/api/invoices/${params.id}`)
-        if (res.ok) {
-          const data = await res.json()
-          setInvoice(data.invoice)
-        }
-      } catch (error) {
-        console.error('Failed to fetch invoice:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-    if (params.id) {
-      fetchInvoice()
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/invoices/${params.id}`)
+      if (res.ok) setInvoice((await res.json()).invoice)
+    } finally {
+      setLoading(false)
     }
   }, [params.id])
 
-  const handleSendInvoice = async () => {
-    if (!invoice) return
-    setSending(true)
-    try {
-      const res = await fetch(`/api/invoices/${invoice.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'SENT' }),
-      })
-      if (res.ok) {
-        setInvoice({ ...invoice, status: 'SENT' })
-        toast({ title: 'Invoice sent successfully' })
-      } else {
-        throw new Error('Failed to send invoice')
-      }
-    } catch (error) {
-      toast({ title: 'Failed to send invoice', variant: 'destructive' })
-    } finally {
-      setSending(false)
-    }
-  }
+  useEffect(() => {
+    if (params.id) load()
+  }, [params.id, load])
 
-  const handleMarkPaid = async () => {
+  const patchStatus = async (status: 'SENT' | 'CANCELLED') => {
     if (!invoice) return
-    setMarkingPaid(true)
+    setBusy(status === 'SENT' ? 'send' : 'cancel')
     try {
       const res = await fetch(`/api/invoices/${invoice.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'PAID', paidAt: new Date().toISOString() }),
+        body: JSON.stringify({ status }),
       })
-      if (res.ok) {
-        setInvoice({ ...invoice, status: 'PAID', paidAt: new Date().toISOString() })
-        toast({ title: 'Invoice marked as paid' })
-      } else {
-        throw new Error('Failed to update invoice')
-      }
-    } catch (error) {
-      toast({ title: 'Failed to update invoice', variant: 'destructive' })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed')
+      toast({ title: status === 'SENT' ? 'Invoice sent to the client' : 'Invoice cancelled' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Could not update the invoice', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     } finally {
-      setMarkingPaid(false)
+      setBusy(null)
     }
   }
 
   const handleDelete = async () => {
     if (!invoice) return
+    const res = await fetch(`/api/invoices/${invoice.id}`, { method: 'DELETE' })
+    if (res.ok) {
+      toast({ title: 'Invoice deleted' })
+      router.push('/admin/invoices')
+    } else {
+      const err = await res.json().catch(() => ({}))
+      toast({ title: 'Could not delete the invoice', description: err.error, variant: 'destructive' })
+    }
+  }
+
+  const balance = invoice ? r2(Number(invoice.total) - Number(invoice.amountPaid)) : 0
+  const nextInst = invoice?.installments.find((i) => Number(i.amount) - Number(i.amountPaid) > 0.009)
+
+  const openPay = (full = false) => {
+    const suggested = full || !nextInst ? balance : r2(Number(nextInst.amount) - Number(nextInst.amountPaid))
+    setPay({ amount: suggested, method: 'MOMO', reference: '', paidAt: new Date().toLocaleDateString('en-CA'), notifyClient: true })
+    setPayOpen(true)
+  }
+
+  const recordPayment = async () => {
+    if (!invoice) return
+    setPaying(true)
     try {
-      const res = await fetch(`/api/invoices/${invoice.id}`, {
-        method: 'DELETE',
+      const res = await fetch(`/api/admin/invoices/${invoice.id}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...pay, reference: pay.reference || null, paidAt: pay.paidAt || null }),
       })
-      if (res.ok) {
-        toast({ title: 'Invoice deleted' })
-        router.push('/admin/invoices')
-      } else {
-        throw new Error('Failed to delete invoice')
-      }
-    } catch (error) {
-      toast({ title: 'Failed to delete invoice', variant: 'destructive' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed to record payment')
+      toast({ title: `Payment of ${money(pay.amount)} recorded` })
+      setPayOpen(false)
+      await load()
+    } catch (e) {
+      toast({ title: 'Could not record the payment', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
+    } finally {
+      setPaying(false)
     }
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex min-h-[400px] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     )
   }
@@ -163,8 +192,7 @@ export default function InvoiceDetailPage() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" onClick={() => router.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
+          <ArrowLeft className="mr-2 h-4 w-4" /> Back
         </Button>
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
@@ -175,141 +203,275 @@ export default function InvoiceDetailPage() {
     )
   }
 
+  const paidTxns = invoice.transactions.filter((t) => t.status === 'SUCCESSFUL')
+  const canPay = ['SENT', 'OVERDUE', 'DRAFT'].includes(invoice.status) && balance > 0
+  const partPaid = Number(invoice.amountPaid) > 0 && balance > 0
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
             <Link href="/admin/invoices">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back
             </Link>
           </Button>
           <div>
             <h1 className="text-2xl font-bold">Invoice {invoice.invoiceNumber}</h1>
-            <p className="text-muted-foreground">{invoice.company.name}</p>
+            <p className="text-muted-foreground">
+              {invoice.company.name}
+              {invoice.project ? ` · ${invoice.project.name}` : ''}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {invoice.status === 'DRAFT' && (
-            <Button onClick={handleSendInvoice} disabled={sending}>
-              <Send className="mr-2 h-4 w-4" />
-              {sending ? 'Sending...' : 'Send Invoice'}
+            <Button onClick={() => patchStatus('SENT')} disabled={!!busy}>
+              {busy === 'send' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+              Send to client
             </Button>
           )}
-          {invoice.status === 'SENT' && (
-            <Button onClick={handleMarkPaid} disabled={markingPaid} variant="outline">
-              <CheckCircle className="mr-2 h-4 w-4" />
-              {markingPaid ? 'Updating...' : 'Mark as Paid'}
+          {canPay && (
+            <Button variant={invoice.status === 'DRAFT' ? 'outline' : 'default'} onClick={() => openPay(false)}>
+              <Plus className="mr-2 h-4 w-4" /> Record payment
             </Button>
           )}
-          <Button variant="outline" asChild>
-            <Link href={`/admin/invoices/${invoice.id}/edit`}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit
-            </Link>
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="icon">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Invoice?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete the invoice.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {canPay && (
+            <Button variant="outline" onClick={() => openPay(true)}>
+              <CheckCircle className="mr-2 h-4 w-4" /> Mark fully paid
+            </Button>
+          )}
+          {invoice.status !== 'CANCELLED' && invoice.status !== 'PAID' && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={!!busy}>
+                  <Ban className="mr-2 h-4 w-4" /> Cancel
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Cancel this invoice?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    The client will no longer be reminded about it. Payments already recorded stay on record.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => patchStatus('CANCELLED')}>Cancel invoice</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          {paidTxns.length === 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="icon" aria-label="Delete invoice">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete invoice?</AlertDialogTitle>
+                  <AlertDialogDescription>This can&apos;t be undone. The invoice is permanently deleted.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Invoice Details</CardTitle>
-              <Badge className={statusColors[invoice.status]}>{invoice.status}</Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Unit Price</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoice.items?.length > 0 ? (
-                  invoice.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell className="text-right">{item.quantity}</TableCell>
-                      <TableCell className="text-right">
-                        {invoice.currency} {Number(item.unitPrice).toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {invoice.currency} {Number(item.total).toFixed(2)}
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Invoice details</CardTitle>
+                <Badge className={statusColors[invoice.status]}>{partPaid ? 'PART PAID' : invoice.status}</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Qty</TableHead>
+                    <TableHead className="text-right">Unit price</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {invoice.items?.length > 0 ? (
+                    invoice.items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>{item.description}</TableCell>
+                        <TableCell className="text-right">{item.quantity}</TableCell>
+                        <TableCell className="text-right">{money(item.unitPrice)}</TableCell>
+                        <TableCell className="text-right">{money(item.total)}</TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center text-muted-foreground">
+                        No items
                       </TableCell>
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                      No items
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                  )}
+                </TableBody>
+              </Table>
 
-            <div className="mt-6 space-y-2 border-t pt-4">
-              <div className="flex justify-between text-sm">
-                <span>Subtotal</span>
-                <span>{invoice.currency} {Number(invoice.subtotal).toFixed(2)}</span>
-              </div>
-              {Number(invoice.tax) > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span>Tax</span>
-                  <span>{invoice.currency} {Number(invoice.tax).toFixed(2)}</span>
+              <div className="mt-6 space-y-2 border-t pt-4 text-sm">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>{money(invoice.subtotal)}</span>
                 </div>
-              )}
-              {Number(invoice.discount) > 0 && (
-                <div className="flex justify-between text-sm text-foreground">
-                  <span>Discount</span>
-                  <span>-{invoice.currency} {Number(invoice.discount).toFixed(2)}</span>
+                {Number(invoice.tax) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Tax</span>
+                    <span>{money(invoice.tax)}</span>
+                  </div>
+                )}
+                {Number(invoice.discount) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Discount</span>
+                    <span>− {money(invoice.discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t pt-2 text-lg font-bold">
+                  <span>Total</span>
+                  <span>{money(invoice.total)}</span>
                 </div>
-              )}
-              <div className="flex justify-between font-bold text-lg border-t pt-2">
-                <span>Total</span>
-                <span>{invoice.currency} {Number(invoice.total).toFixed(2)}</span>
+                {Number(invoice.amountPaid) > 0 && (
+                  <>
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Paid</span>
+                      <span>− {money(invoice.amountPaid)}</span>
+                    </div>
+                    <div className="flex justify-between font-semibold">
+                      <span>Balance</span>
+                      <span>{money(balance)}</span>
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          {invoice.installments.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wallet className="h-5 w-5 text-gold" /> Payment plan
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Payment</TableHead>
+                      <TableHead>Due</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Paid</TableHead>
+                      <TableHead className="text-right">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoice.installments.map((i) => {
+                      const open = r2(Number(i.amount) - Number(i.amountPaid))
+                      const overdue = open > 0 && new Date(i.dueDate).getTime() < Date.now() - 86_400_000
+                      return (
+                        <TableRow key={i.id}>
+                          <TableCell>{i.label || `Instalment ${i.number}`}</TableCell>
+                          <TableCell>{day(i.dueDate)}</TableCell>
+                          <TableCell className="text-right">{money(i.amount)}</TableCell>
+                          <TableCell className="text-right">{Number(i.amountPaid) > 0 ? money(i.amountPaid) : '—'}</TableCell>
+                          <TableCell className="text-right">
+                            {open <= 0 ? (
+                              <Badge variant="success">Paid</Badge>
+                            ) : overdue ? (
+                              <Badge className="bg-rose-50 text-rose-700">Overdue</Badge>
+                            ) : Number(i.amountPaid) > 0 ? (
+                              <Badge variant="warning">Part paid</Badge>
+                            ) : (
+                              <Badge variant="outline">Due</Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+
+          {paidTxns.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Payments received</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Reference</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paidTxns.map((t) => (
+                      <TableRow key={t.id}>
+                        <TableCell>{day(t.rawPayload?.paidAt || t.createdAt)}</TableCell>
+                        <TableCell>{t.paymentMethod || (t.rawPayload?.manual ? 'Manual' : 'Online')}</TableCell>
+                        <TableCell className="text-muted-foreground">{t.rawPayload?.reference || t.txRef}</TableCell>
+                        <TableCell className="text-right">{money(t.amount)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Company</CardTitle>
+              <CardTitle className="text-sm">Client</CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="font-medium">{invoice.company.name}</p>
-              {invoice.company.email && (
-                <p className="text-sm text-muted-foreground">{invoice.company.email}</p>
-              )}
+            <CardContent className="space-y-1">
+              <Link href={`/admin/companies/${invoice.company.id}`} className="font-medium hover:underline">
+                {invoice.company.name}
+              </Link>
+              {invoice.company.email && <p className="text-sm text-muted-foreground">{invoice.company.email}</p>}
+              {invoice.company.phone && <p className="text-sm text-muted-foreground">{invoice.company.phone}</p>}
             </CardContent>
           </Card>
+
+          {(invoice.project || invoice.recurringInvoice) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Billed for</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {invoice.project && (
+                  <Link href={`/admin/projects/${invoice.project.id}`} className="flex items-center gap-2 hover:underline">
+                    <Briefcase className="h-4 w-4 text-gold" /> {invoice.project.name}
+                  </Link>
+                )}
+                {invoice.recurringInvoice && (
+                  <Link href="/admin/invoices/recurring" className="flex items-center gap-2 hover:underline">
+                    <Repeat className="h-4 w-4 text-gold" /> {invoice.recurringInvoice.name} ({CYCLE_LABEL[invoice.recurringInvoice.cycle] ?? invoice.recurringInvoice.cycle})
+                  </Link>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -318,18 +480,24 @@ export default function InvoiceDetailPage() {
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Created</span>
-                <span>{new Date(invoice.createdAt).toLocaleDateString()}</span>
+                <span>{day(invoice.createdAt)}</span>
               </div>
-              {invoice.dueDate && (
+              {invoice.dueDate && invoice.status !== 'PAID' && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Due Date</span>
-                  <span>{new Date(invoice.dueDate).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground">{invoice.installments.length ? 'Next payment due' : 'Due date'}</span>
+                  <span>{day(invoice.dueDate)}</span>
                 </div>
               )}
               {invoice.paidAt && (
-                <div className="flex justify-between text-foreground">
-                  <span>Paid</span>
-                  <span>{new Date(invoice.paidAt).toLocaleDateString()}</span>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Paid in full</span>
+                  <span>{day(invoice.paidAt)}</span>
+                </div>
+              )}
+              {invoice.lateFeePercent && Number(invoice.lateFeePercent) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Late fee</span>
+                  <span>{Number(invoice.lateFeePercent)}%</span>
                 </div>
               )}
             </CardContent>
@@ -341,12 +509,69 @@ export default function InvoiceDetailPage() {
                 <CardTitle className="text-sm">Notes</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">{invoice.notes}</p>
+                <p className="whitespace-pre-line text-sm text-muted-foreground">{invoice.notes}</p>
               </CardContent>
             </Card>
           )}
         </div>
       </div>
+
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record a payment</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Balance {money(balance)}
+              {nextInst ? ` · next: ${nextInst.label || `Instalment ${nextInst.number}`} (${money(r2(Number(nextInst.amount) - Number(nextInst.amountPaid)))})` : ''}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Amount (GH₵)</Label>
+                <Input type="number" min={0} step="0.01" value={pay.amount || ''} onChange={(e) => setPay({ ...pay, amount: parseFloat(e.target.value) || 0 })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Date received</Label>
+                <Input type="date" value={pay.paidAt} onChange={(e) => setPay({ ...pay, paidAt: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Method</Label>
+                <select
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={pay.method}
+                  onChange={(e) => setPay({ ...pay, method: e.target.value })}
+                >
+                  <option value="MOMO">Mobile money</option>
+                  <option value="BANK">Bank transfer</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CHEQUE">Cheque</option>
+                  <option value="CARD">Card</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Reference (optional)</Label>
+                <Input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} placeholder="MoMo / bank ref" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
+              <span className="text-sm">Send the client a receipt</span>
+              <Switch checked={pay.notifyClient} onCheckedChange={(c) => setPay({ ...pay, notifyClient: c })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPayOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={recordPayment} disabled={paying || !(pay.amount > 0) || pay.amount > balance + 0.009}>
+              {paying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record {money(pay.amount || 0)}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -91,6 +91,7 @@ enum RecurrenceCycle {
   WEEKLY
   MONTHLY
   QUARTERLY
+  SEMI_ANNUAL
   YEARLY
 }
 
@@ -264,9 +265,35 @@ model Invoice {
   subscriptionId     String?
   recurringInvoice   RecurringInvoice? @relation(fields: [recurringInvoiceId], references: [id])
   recurringInvoiceId String?
+  /// The project this invoice bills for (optional; services-only invoices have none).
+  project            Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectId          String?
+  /// Payment plan. Empty = pay in full by dueDate.
+  installments       InvoiceInstallment[]
 
   @@index([companyId])
   @@index([status])
+  @@index([projectId])
+}
+
+/// One part-payment of an invoice paid in instalments. Invoice.dueDate always
+/// mirrors the earliest instalment that is not fully paid, so reminders follow it.
+model InvoiceInstallment {
+  id         String    @id @default(cuid())
+  invoiceId  String
+  number     Int
+  label      String?
+  amount     Decimal   @db.Decimal(10, 2)
+  dueDate    DateTime
+  amountPaid Decimal   @default(0) @db.Decimal(10, 2)
+  paidAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, number])
+  @@index([dueDate])
 }
 
 model RecurringInvoice {
@@ -288,10 +315,12 @@ model RecurringInvoice {
   currency       String          @default("GHS")
   lateFeePercent Decimal?        @db.Decimal(5, 2)
   templateJson   Json?
+  projectId      String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project  Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
   invoices Invoice[]
 
   @@index([companyId])
@@ -369,8 +398,10 @@ model Project {
 
   company    Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   manager    User?         @relation("ProjectManager", fields: [managerId], references: [id])
-  milestones Milestone[]
-  files      ProjectFile[]
+  milestones        Milestone[]
+  files             ProjectFile[]
+  invoices          Invoice[]
+  recurringInvoices RecurringInvoice[]
 
   @@index([companyId])
 }

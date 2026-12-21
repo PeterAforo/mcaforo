@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
-import { sendEmail } from '@/lib/email'
+import { sendInvoiceIssued } from '@/lib/invoices/notify'
 
 const updateInvoiceSchema = z.object({
   status: z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE', 'CANCELLED']).optional(),
@@ -35,6 +35,10 @@ export async function GET(
         transactions: {
           orderBy: { createdAt: 'desc' },
         },
+        items: { orderBy: { createdAt: 'asc' } },
+        installments: { orderBy: { number: 'asc' } },
+        project: { select: { id: true, name: true } },
+        recurringInvoice: { select: { id: true, name: true, cycle: true } },
       },
     })
 
@@ -79,47 +83,22 @@ export async function PATCH(
     const body = await request.json()
     const data = updateInvoiceSchema.parse(body)
 
+    const before = await prisma.invoice.findUnique({ where: { id }, select: { status: true } })
+    if (!before) {
+      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    }
+
     const invoice = await prisma.invoice.update({
       where: { id },
-      data,
-      include: {
-        company: {
-          include: {
-            companyUsers: {
-              include: {
-                user: true,
-              },
-            },
-          },
-        },
+      data: {
+        ...data,
+        ...(data.status === 'PAID' && before.status !== 'PAID' ? { paidAt: new Date() } : {}),
       },
     })
 
-    // Send email if status changed to SENT
-    if (data.status === 'SENT') {
-      const users = invoice.company.companyUsers.map((cu) => cu.user)
-      for (const user of users) {
-        await sendEmail({
-          to: user.email,
-          subject: `New Invoice ${invoice.invoiceNumber} - McAforo`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-              <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                <h1 style="color: #0f172a;">New Invoice</h1>
-                <p>Hi ${user.firstName},</p>
-                <p>A new invoice has been generated for your account:</p>
-                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                  <p><strong>Invoice Number:</strong> ${invoice.invoiceNumber}</p>
-                  <p><strong>Amount:</strong> ${invoice.currency} ${Number(invoice.total).toFixed(2)}</p>
-                  <p><strong>Due Date:</strong> ${invoice.dueDate?.toLocaleDateString() || 'N/A'}</p>
-                </div>
-                <p>Please log in to your portal to view and pay this invoice.</p>
-              </body>
-            </html>
-          `,
-        })
-      }
+    // Tell the client when a draft is sent (email/SMS, once per invoice).
+    if (data.status === 'SENT' && before.status === 'DRAFT') {
+      await sendInvoiceIssued(invoice.id).catch((e) => console.error('Send invoice error:', e))
     }
 
     return NextResponse.json({ invoice })
@@ -136,5 +115,35 @@ export async function PATCH(
       { error: 'Failed to update invoice' },
       { status: 500 }
     )
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession()
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    const isAdmin = session.roles.includes('ADMIN') || session.roles.includes('FINANCE')
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const paid = await prisma.transaction.count({ where: { invoiceId: id, status: 'SUCCESSFUL' } })
+    if (paid > 0) {
+      return NextResponse.json(
+        { error: 'This invoice has payments recorded. Cancel it instead of deleting it.' },
+        { status: 400 }
+      )
+    }
+    await prisma.invoice.delete({ where: { id } })
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    console.error('Delete invoice error:', error)
+    return NextResponse.json({ error: 'Failed to delete invoice' }, { status: 500 })
   }
 }

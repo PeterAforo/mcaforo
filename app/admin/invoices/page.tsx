@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Search, FileText, Filter, Plus } from 'lucide-react'
+import { Search, FileText, Filter, Plus, Repeat } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,11 +28,14 @@ interface Invoice {
   id: string
   invoiceNumber: string
   total: number
+  amountPaid: number
   currency: string
   status: string
   dueDate: string | null
   createdAt: string
   company: { name: string }
+  project: { name: string } | null
+  recurringInvoiceId: string | null
 }
 
 const statusColors: Record<string, string> = {
@@ -69,7 +72,8 @@ export default function AdminInvoicesPage() {
   const filteredInvoices = invoices.filter((invoice) => {
     const matchesSearch = 
       invoice.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-      invoice.company?.name.toLowerCase().includes(search.toLowerCase())
+      invoice.company?.name.toLowerCase().includes(search.toLowerCase()) ||
+      (invoice.project?.name.toLowerCase().includes(search.toLowerCase()) ?? false)
     const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -91,12 +95,20 @@ export default function AdminInvoicesPage() {
             Manage client invoices and payments
           </p>
         </div>
-        <Button asChild>
-          <Link href="/admin/invoices/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Invoice
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/admin/invoices/recurring">
+              <Repeat className="mr-2 h-4 w-4" />
+              Recurring
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/invoices/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Invoice
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4 flex-wrap">
@@ -150,14 +162,29 @@ export default function AdminInvoicesPage() {
                   <TableRow key={invoice.id}>
                     <TableCell className="font-medium">
                       {invoice.invoiceNumber}
+                      {invoice.recurringInvoiceId && (
+                        <Repeat className="ml-1.5 inline h-3 w-3 text-gold" aria-label="Recurring" />
+                      )}
                     </TableCell>
-                    <TableCell>{invoice.company?.name}</TableCell>
+                    <TableCell>
+                      {invoice.company?.name}
+                      {invoice.project && (
+                        <span className="block text-xs text-muted-foreground">{invoice.project.name}</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {invoice.currency} {Number(invoice.total).toLocaleString()}
+                      {Number(invoice.amountPaid) > 0 && invoice.status !== 'PAID' && (
+                        <span className="block text-xs text-muted-foreground">
+                          {Number(invoice.amountPaid).toLocaleString()} paid
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge className={statusColors[invoice.status]}>
-                        {invoice.status}
+                        {Number(invoice.amountPaid) > 0 && invoice.status !== 'PAID' && invoice.status !== 'CANCELLED'
+                          ? 'PART PAID'
+                          : invoice.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">

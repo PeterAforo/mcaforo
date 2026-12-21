@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyWebhookSignature, verifyTransaction } from '@/lib/flutterwave'
 import { sendEmail } from '@/lib/email'
+import { applyPayment } from '@/lib/invoices/payments'
 
 export async function POST(request: NextRequest) {
   try {
@@ -54,22 +55,21 @@ export async function POST(request: NextRequest) {
         const verification = await verifyTransaction(transactionId.toString())
 
         if (verification.status === 'successful') {
-          // Update transaction
-          await prisma.transaction.update({
-            where: { id: transaction.id },
-            data: {
-              status: 'SUCCESSFUL',
-              flutterwaveRef: transactionId.toString(),
-            },
+          // Update transaction and apply the amount to the invoice (handles instalments)
+          // Claim the transaction first so a duplicate confirmation can't be counted twice.
+          const applied = await prisma.$transaction(async (tx) => {
+            const claimed = await tx.transaction.updateMany({
+              where: { id: transaction.id, status: { not: 'SUCCESSFUL' } },
+              data: { status: 'SUCCESSFUL', flutterwaveRef: transactionId.toString() },
+            })
+            if (claimed.count === 1) {
+              await applyPayment(transaction.invoiceId, Number(transaction.amount), { tx })
+            }
+            return claimed.count === 1
           })
-
-          // Update invoice
-          await prisma.invoice.update({
-            where: { id: transaction.invoiceId },
-            data: {
-              status: 'PAID',
-            },
-          })
+          if (!applied) {
+            return NextResponse.json({ status: 'ok' })
+          }
 
           // Send confirmation emails
           const users = transaction.invoice.company.companyUsers.map(

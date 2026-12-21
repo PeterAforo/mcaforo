@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Plus, Edit, Trash2, CheckCircle, Clock, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Plus, Edit, Trash2, CheckCircle, Clock, AlertCircle, FileText } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -249,7 +249,15 @@ export default function ProjectDetailPage() {
             <p className="text-muted-foreground">{project.company.name}</p>
           </div>
         </div>
-        <Badge className={statusColors[project.status]}>{project.status.replace('_', ' ')}</Badge>
+        <div className="flex items-center gap-3">
+          <Badge className={statusColors[project.status]}>{project.status.replace('_', ' ')}</Badge>
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/admin/invoices/new?projectId=${project.id}`}>
+              <FileText className="mr-2 h-4 w-4" />
+              Invoice this project
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
