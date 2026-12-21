@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import { sendInvoiceIssued } from '@/lib/invoices/notify'
+import { amountDueNow } from '@/lib/invoices/payments'
 
 const updateInvoiceSchema = z.object({
   status: z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE', 'CANCELLED']).optional(),
@@ -54,7 +55,36 @@ export async function GET(
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 
-    return NextResponse.json({ invoice })
+    const dueNow = invoice.status === 'CANCELLED' ? 0 : amountDueNow(invoice)
+
+    if (!isAdmin) {
+      // Clients don't see drafts or internal payment details.
+      if (invoice.status === 'DRAFT') {
+        return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { companyUsers, ...company } = invoice.company
+      return NextResponse.json({
+        invoice: {
+          ...invoice,
+          company,
+          dueNow,
+          transactions: invoice.transactions.map((t) => {
+            const raw = (t.rawPayload ?? {}) as { reference?: string | null; paidAt?: string }
+            return {
+              id: t.id,
+              amount: t.amount,
+              status: t.status,
+              paymentMethod: t.paymentMethod,
+              createdAt: t.createdAt,
+              rawPayload: { reference: raw.reference ?? null, paidAt: raw.paidAt ?? null },
+            }
+          }),
+        },
+      })
+    }
+
+    return NextResponse.json({ invoice: { ...invoice, dueNow } })
   } catch (error) {
     console.error('Get invoice error:', error)
     return NextResponse.json(

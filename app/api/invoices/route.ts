@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import { nextInvoiceNumber } from '@/lib/invoices/schedule'
+import { amountDueNow } from '@/lib/invoices/payments'
 
 const createInvoiceSchema = z.object({
   companyId: z.string().min(1),
@@ -43,18 +44,28 @@ export async function GET(request: NextRequest) {
 
     // Get invoices for user's companies (staff see all)
     const invoices = await prisma.invoice.findMany({
-      where: isStaff ? {} : { companyId: { in: companyIds } },
+      // Clients never see drafts.
+      where: isStaff ? {} : { companyId: { in: companyIds }, status: { not: 'DRAFT' } },
       include: {
-        company: true,
+        company: { select: { id: true, name: true } },
+        project: { select: { id: true, name: true } },
+        installments: { orderBy: { number: 'asc' } },
+        items: { select: { description: true }, orderBy: { createdAt: 'asc' }, take: 3 },
         transactions: {
           orderBy: { createdAt: 'desc' },
           take: 1,
+          select: { id: true, amount: true, status: true, paymentMethod: true, createdAt: true },
         },
       },
       orderBy: { createdAt: 'desc' },
     })
 
-    return NextResponse.json({ invoices })
+    return NextResponse.json({
+      invoices: invoices.map((inv) => ({
+        ...inv,
+        dueNow: inv.status === 'CANCELLED' ? 0 : amountDueNow(inv),
+      })),
+    })
   } catch (error) {
     console.error('Get invoices error:', error)
     return NextResponse.json(
