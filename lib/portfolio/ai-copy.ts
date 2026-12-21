@@ -20,7 +20,11 @@ export interface CardCopy {
 }
 
 export async function writeCardCopy(scan: SiteScan): Promise<{ copy: CardCopy; source: 'ai' | 'rules' }> {
-  const fallback = { copy: { ...scan.suggested }, source: 'rules' as const }
+  const sg = scan.suggested
+  const fallback = {
+    copy: { client: sg.client, title: sg.title, description: sg.description, icon: sg.icon, tags: sg.tags, highlights: sg.highlights },
+    source: 'rules' as const,
+  }
   const apiKey = await getSecret('OTHER', 'openai', 'apiKey').catch(() => '')
   if (!apiKey) return fallback
   const model = (await getSecret('OTHER', 'openai', 'model').catch(() => '')) || 'gpt-4o-mini'

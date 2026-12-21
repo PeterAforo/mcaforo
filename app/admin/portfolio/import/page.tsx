@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { ImageField } from '@/components/admin/site-content/FieldEditor'
 import { getLucideIcon } from '@/components/providers/site-content-provider'
+import { PROJECT_SERVICES } from '@/lib/portfolio/services'
 
 interface Draft {
   slug: string
@@ -36,6 +37,7 @@ interface Draft {
   icon: string
   tags: string[]
   highlights: string[]
+  service: string
 }
 
 interface ScanInfo {
@@ -127,6 +129,7 @@ export default function ImportProjectPage() {
         tags: draft.tags.filter(Boolean),
         highlights: draft.highlights.map((h) => h.trim()).filter(Boolean),
         url: draft.url,
+        service: draft.service,
         importedAt: new Date().toISOString(),
       },
       year: draft.year || null,
@@ -269,13 +272,27 @@ export default function ImportProjectPage() {
               />
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Client" required>
+                <Field label="Client name (card heading)" required>
                   <Input value={draft.client} onChange={(e) => set('client', e.target.value)} maxLength={120} />
                 </Field>
-                <Field label="Project title" required>
-                  <Input value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={160} />
+                <Field label="Type of work">
+                  <select
+                    value={draft.service}
+                    onChange={(e) => set('service', e.target.value)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    {Array.from(new Set([draft.service, ...PROJECT_SERVICES])).map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
               </div>
+
+              <Field label="Project title" required hint="Used in image text and search">
+                <Input value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={160} />
+              </Field>
 
               <Field label="Description" required hint={`${draft.description.length}/1000`}>
                 <Textarea rows={4} value={draft.description} onChange={(e) => set('description', e.target.value)} maxLength={1000} />
@@ -440,8 +457,8 @@ function PreviewCard({ draft }: { draft: Draft }) {
           <Icon className="h-5 w-5 text-foreground" />
         </div>
         <div className="absolute bottom-4 left-4 right-4">
-          <span className="text-xs font-medium uppercase tracking-wider text-white/80">{draft.client || 'Client'}</span>
-          <h3 className="mt-1 font-display text-xl text-white">{draft.title || 'Project title'}</h3>
+          <span className="text-xs font-medium uppercase tracking-wider text-white/80">{draft.service}</span>
+          <h3 className="mt-1 font-display text-xl text-white">{draft.client || 'Client name'}</h3>
         </div>
       </div>
       <div className="flex flex-1 flex-col p-6">
@@ -461,6 +478,12 @@ function PreviewCard({ draft }: { draft: Draft }) {
               </li>
             ))}
           </ul>
+        )}
+        {draft.url && (
+          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-foreground">
+            Visit {draft.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+            <ExternalLink className="h-3.5 w-3.5 text-gold" />
+          </span>
         )}
       </div>
     </div>

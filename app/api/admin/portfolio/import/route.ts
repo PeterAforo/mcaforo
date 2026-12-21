@@ -138,6 +138,7 @@ export async function POST(req: NextRequest) {
       icon: copy.icon,
       tags: copy.tags,
       highlights: copy.highlights,
+      service: scan.suggested.service,
     },
     scan: {
       finalUrl: scan.finalUrl,

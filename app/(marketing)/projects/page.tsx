@@ -2,6 +2,7 @@ import { getPortfolio } from '@/lib/cms/data'
 import { getSiteContent } from '@/lib/site-content/server'
 import { DEFAULT_PROJECTS } from '@/lib/site-content/schema'
 import { ProjectsContent, type ProjectItem } from '@/components/marketing/projects-content'
+import { guessService } from '@/lib/portfolio/services'
 
 export const revalidate = 300
 
@@ -16,6 +17,7 @@ export default async function ProjectsPage() {
     portfolio.length > 0
       ? portfolio.map((p) => {
           const extra = (p.results ?? {}) as Record<string, unknown>
+          const tags = strings(extra.tags)
           return {
             slug: p.slug,
             client: p.client,
@@ -23,8 +25,12 @@ export default async function ProjectsPage() {
             description: p.description,
             image: p.heroImage,
             icon: typeof extra.icon === 'string' ? extra.icon : 'Globe',
-            tags: strings(extra.tags),
+            tags,
             results: strings(extra.highlights),
+            service:
+              typeof extra.service === 'string' && extra.service.trim()
+                ? extra.service.trim()
+                : guessService({ title: p.title, tags }),
             url: typeof extra.url === 'string' && /^https?:\/\//.test(extra.url) ? extra.url : null,
           }
         })
@@ -37,6 +43,8 @@ export default async function ProjectsPage() {
           icon: p.icon,
           tags: p.tags,
           results: p.highlights,
+          service: guessService({ title: p.title, tags: p.tags }),
+          url: null,
         }))
 
   return <ProjectsContent projects={projects} content={content.projects} />

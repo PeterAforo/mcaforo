@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { PublishControls } from '@/components/admin/PublishControls'
 import { RevisionsPanel } from '@/components/admin/RevisionsPanel'
 import { ImageField } from '@/components/admin/site-content/FieldEditor'
+import { PROJECT_SERVICES } from '@/lib/portfolio/services'
 
 type FieldType = 'string' | 'text' | 'number' | 'boolean' | 'stringArray' | 'json' | 'enum' | 'media'
 
@@ -58,14 +59,15 @@ const FIELDS: Record<string, FieldDef[]> = {
   ],
   portfolio: [
     { key: 'slug', label: 'Slug', type: 'string', required: true },
-    { key: 'client', label: 'Client', type: 'string', required: true },
-    { key: 'title', label: 'Title', type: 'string', required: true },
+    { key: 'client', label: 'Client name (the card heading)', type: 'string', required: true },
+    { key: 'results.service', label: 'Type of work (shown above the client name)', type: 'enum', options: ['', ...PROJECT_SERVICES] },
+    { key: 'title', label: 'Project title (used in image text and search)', type: 'string', required: true },
     { key: 'description', label: 'Description', type: 'text', required: true },
     { key: 'heroImage', label: 'Hero image', type: 'media' },
     { key: 'results.icon', label: 'Icon on the card (Lucide name, e.g. Globe, Database, Smartphone)', type: 'string' },
     { key: 'results.tags', label: 'Tags shown on the card', type: 'stringArray' },
     { key: 'results.highlights', label: 'Key results (shown when client details are switched on)', type: 'stringArray' },
-    { key: 'results.url', label: 'Live website (shown as a "Visit site" link when client details are switched on)', type: 'string', placeholder: 'https://' },
+    { key: 'results.url', label: 'Live website address (shown as a link on the card)', type: 'string', placeholder: 'https://' },
     { key: 'gallery', label: 'Gallery (URLs)', type: 'stringArray' },
     { key: 'year', label: 'Year', type: 'number' },
     { key: 'isFeatured', label: 'Featured', type: 'boolean' },
@@ -407,7 +409,7 @@ function FieldRow({
           >
             {field.options?.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {o || 'Automatic (guessed from the title)'}
               </option>
             ))}
           </select>
