@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, TrendingUp } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, TrendingUp } from 'lucide-react'
 import { getLucideIcon } from '@/components/providers/site-content-provider'
 import type { PageContent } from '@/lib/site-content/schema'
 
@@ -16,6 +16,8 @@ export interface ProjectItem {
   icon: string
   tags: string[]
   results: string[]
+  /** Live site, linked from the card when client details are shown. */
+  url?: string | null
 }
 
 export function ProjectsContent({ projects, content: c }: { projects: ProjectItem[]; content: PageContent<'projects'> }) {
@@ -124,6 +126,17 @@ export function ProjectsContent({ projects, content: c }: { projects: ProjectIte
                         ))}
                       </ul>
                     </div>
+                    )}
+
+                    {show && project.url && (
+                      <a
+                        href={project.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-1 self-start text-xs font-semibold text-foreground underline-offset-4 hover:underline"
+                      >
+                        Visit site <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
+                      </a>
                     )}
                   </div>
 

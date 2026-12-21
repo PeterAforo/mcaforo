@@ -25,6 +25,7 @@ export default async function ProjectsPage() {
             icon: typeof extra.icon === 'string' ? extra.icon : 'Globe',
             tags: strings(extra.tags),
             results: strings(extra.highlights),
+            url: typeof extra.url === 'string' && /^https?:\/\//.test(extra.url) ? extra.url : null,
           }
         })
       : DEFAULT_PROJECTS.map((p) => ({

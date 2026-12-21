@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
-import { Plus, Edit, Trash2, Loader2, ExternalLink } from 'lucide-react'
+import { Plus, Edit, Trash2, Loader2, ExternalLink, ScanSearch } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -54,12 +54,22 @@ export default function ResourceListPage(props: { params: Promise<{ resource: st
           <h1 className="text-2xl font-bold tracking-tight">{config?.label ?? resource}</h1>
           <p className="text-sm text-muted-foreground">{items.length} item(s)</p>
         </div>
-        <Button asChild>
-          <Link href={`/admin/content/${resource}/new`}>
-            <Plus className="mr-2 h-4 w-4" />
-            New {config?.labelSingular ?? 'item'}
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          {resource === 'portfolio' && (
+            <Button variant="outline" asChild>
+              <Link href="/admin/portfolio/import">
+                <ScanSearch className="mr-2 h-4 w-4" />
+                Add from website
+              </Link>
+            </Button>
+          )}
+          <Button asChild>
+            <Link href={`/admin/content/${resource}/new`}>
+              <Plus className="mr-2 h-4 w-4" />
+              New {config?.labelSingular ?? 'item'}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-2 items-center">
