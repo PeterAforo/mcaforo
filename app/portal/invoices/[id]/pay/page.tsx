@@ -1,286 +1,264 @@
 'use client'
 
-import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, CreditCard, Shield, Loader2, CheckCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle, Loader2, Shield, Smartphone } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { useToast } from '@/components/ui/use-toast'
-import { cn } from '@/lib/utils'
+import { day, money } from '@/lib/invoices/portal-status'
 
-const invoices: Record<string, {
+interface Invoice {
   id: string
-  description: string
-  amount: number
-  currency: string
+  invoiceNumber: string
+  total: string
+  amountPaid: string
   status: string
-  dueDate: string
-}> = {
-  'INV-2024-003': {
-    id: 'INV-2024-003',
-    description: 'E-commerce Website - Phase 2',
-    amount: 15000,
-    currency: 'GHS',
-    status: 'pending',
-    dueDate: '2024-02-28',
-  },
+  dueDate: string | null
+  dueNow: number
+  project: { name: string } | null
+  installments: { number: number; label: string | null; amount: string; amountPaid: string; dueDate: string }[]
 }
 
-function formatCurrency(amount: number, currency: string) {
-  return new Intl.NumberFormat('en-GH', {
-    style: 'currency',
-    currency,
-  }).format(amount)
-}
+const TX_KEY = (id: string) => `mcaforo:pay:${id}`
 
 export default function PayInvoicePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[400px] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <PayInvoice />
+    </Suspense>
+  )
+}
+
+function PayInvoice() {
   const params = useParams()
-  const router = useRouter()
+  const search = useSearchParams()
   const { toast } = useToast()
-  const invoiceId = params.id as string
-  const invoice = invoices[invoiceId]
+  const id = params.id as string
 
-  const [paymentMethod, setPaymentMethod] = useState('card')
-  const [isProcessing, setIsProcessing] = useState(false)
+  const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [starting, setStarting] = useState(false)
+  const [result, setResult] = useState<null | 'checking' | 'success' | 'failed' | 'pending'>(null)
+  const verifying = useRef(false)
 
-  if (!invoice || invoice.status !== 'pending') {
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/invoices/${id}`)
+    setInvoice(r.ok ? (await r.json()).invoice : null)
+    setLoading(false)
+  }, [id])
+
+  // Back from the checkout: confirm the payment with the gateway.
+  const verify = useCallback(async () => {
+    if (verifying.current) return
+    verifying.current = true
+    setResult('checking')
+    const txRef =
+      search.get('transaction_id') || search.get('txRef') || (typeof window !== 'undefined' ? sessionStorage.getItem(TX_KEY(id)) : null)
+    if (!txRef) {
+      setResult('pending')
+      return
+    }
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        const r = await fetch('/api/payments/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transactionId: txRef, txRef }),
+        })
+        const d = await r.json().catch(() => ({}))
+        if (d.status === 'success') {
+          sessionStorage.removeItem(TX_KEY(id))
+          setResult('success')
+          await load()
+          return
+        }
+        if (d.status === 'failed') {
+          sessionStorage.removeItem(TX_KEY(id))
+          setResult('failed')
+          return
+        }
+      } catch {
+        // network blip: try again
+      }
+      await new Promise((res) => setTimeout(res, 4000))
+    }
+    setResult('pending')
+  }, [id, load, search])
+
+  useEffect(() => {
+    load()
+    if (search.get('paid') === '1') verify()
+  }, [load, verify, search])
+
+  const startPayment = async () => {
+    setStarting(true)
+    try {
+      const r = await fetch('/api/payments/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invoiceId: id }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok || !d.paymentLink) throw new Error(d.error || 'Could not start the payment')
+      sessionStorage.setItem(TX_KEY(id), d.txRef)
+      window.location.href = d.paymentLink
+    } catch (e) {
+      setStarting(false)
+      toast({
+        title: 'Payment could not start',
+        description: e instanceof Error ? e.message : 'Please try again, or contact us to pay by MoMo or bank transfer.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  const back = (
+    <Button variant="ghost" size="sm" asChild>
+      <Link href={invoice ? `/portal/invoices/${invoice.id}` : '/portal/invoices'}>
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back to invoice
+      </Link>
+    </Button>
+  )
+
+  if (result) {
+    const views = {
+      checking: { icon: <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-muted-foreground" />, title: 'Confirming your payment…', body: 'This usually takes a few seconds.' },
+      success: { icon: <CheckCircle className="mx-auto mb-4 h-12 w-12 text-emerald-500" />, title: 'Payment received. Thank you!', body: 'A receipt is on its way to you.' },
+      failed: { icon: <AlertCircle className="mx-auto mb-4 h-12 w-12 text-rose-500" />, title: 'The payment did not go through', body: 'No money was taken. You can try again.' },
+      pending: { icon: <Loader2 className="mx-auto mb-4 h-12 w-12 text-amber-500" />, title: 'Your payment is still processing', body: 'Mobile money can take a minute to confirm. This invoice updates automatically once it does; check back shortly.' },
+    }[result]
     return (
       <div className="space-y-8">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/portal/invoices">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Invoices
-            </Link>
-          </Button>
-        </div>
+        {back}
         <Card>
           <CardContent className="py-12 text-center">
-            <CheckCircle className="h-12 w-12 text-white mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Invoice Already Paid</h2>
-            <p className="text-muted-foreground">This invoice has already been paid or doesn&apos;t exist.</p>
-            <Button className="mt-4" asChild>
-              <Link href="/portal/invoices">View All Invoices</Link>
-            </Button>
+            {views.icon}
+            <h2 className="mb-2 text-xl font-semibold">{views.title}</h2>
+            <p className="text-muted-foreground">{views.body}</p>
+            {invoice && result === 'success' && invoice.status !== 'PAID' && (
+              <p className="mt-2 text-sm text-muted-foreground">Balance remaining: {money(Number(invoice.total) - Number(invoice.amountPaid))}</p>
+            )}
+            <div className="mt-6 flex justify-center gap-2">
+              {result === 'failed' && <Button onClick={() => { verifying.current = false; setResult(null) }}>Try again</Button>}
+              {result === 'pending' && <Button variant="outline" onClick={() => { verifying.current = false; verify() }}>Check again</Button>}
+              <Button variant="outline" asChild>
+                <Link href="/portal/invoices">All invoices</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
     )
   }
 
-  const handlePayment = async () => {
-    setIsProcessing(true)
-    
-    try {
-      const response = await fetch('/api/payments/initialize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          invoiceId: invoice.id,
-          amount: invoice.amount,
-          currency: invoice.currency,
-          paymentMethod,
-        }),
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.paymentUrl) {
-          window.location.href = data.paymentUrl
-        } else {
-          toast({
-            title: 'Payment Initiated',
-            description: 'Redirecting to payment gateway...',
-          })
-        }
-      } else {
-        throw new Error('Failed to initialize payment')
-      }
-    } catch (error) {
-      toast({
-        title: 'Payment Error',
-        description: 'Failed to process payment. Please try again.',
-        variant: 'destructive',
-      })
-    } finally {
-      setIsProcessing(false)
-    }
+  if (!invoice || !(invoice.status === 'SENT' || invoice.status === 'OVERDUE') || invoice.dueNow <= 0) {
+    return (
+      <div className="space-y-8">
+        {back}
+        <Card>
+          <CardContent className="py-12 text-center">
+            <CheckCircle className="mx-auto mb-4 h-12 w-12 text-emerald-500" />
+            <h2 className="mb-2 text-xl font-semibold">Nothing to pay right now</h2>
+            <p className="text-muted-foreground">This invoice is paid, or it doesn&apos;t exist.</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
+
+  const next = invoice.installments.find((i) => Number(i.amount) - Number(i.amountPaid) > 0.009)
+  const balance = Number(invoice.total) - Number(invoice.amountPaid)
 
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={`/portal/invoices/${invoice.id}`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Invoice
-          </Link>
-        </Button>
+        {back}
         <div>
-          <h1 className="text-2xl font-bold">Pay Invoice</h1>
-          <p className="text-muted-foreground">{invoice.id}</p>
+          <h1 className="text-2xl font-bold">Pay invoice</h1>
+          <p className="text-muted-foreground">{invoice.invoiceNumber}</p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
+        <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Payment Method</CardTitle>
-              <CardDescription>Select how you&apos;d like to pay</CardDescription>
+              <CardTitle>How it works</CardTitle>
+              <CardDescription>You&apos;ll be taken to our secure payment page (theTeller).</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('card')}
-                className={cn(
-                  "w-full flex items-center gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
-                  paymentMethod === 'card' && "border-primary bg-primary/5"
-                )}
-              >
-                <div className={cn(
-                  "h-4 w-4 rounded-full border-2",
-                  paymentMethod === 'card' ? "border-primary bg-primary" : "border-muted-foreground"
-                )} />
-                <CreditCard className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Card Payment</p>
-                  <p className="text-sm text-muted-foreground">Pay with Visa, Mastercard, or other cards</p>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('mobile_money')}
-                className={cn(
-                  "w-full flex items-center gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
-                  paymentMethod === 'mobile_money' && "border-primary bg-primary/5"
-                )}
-              >
-                <div className={cn(
-                  "h-4 w-4 rounded-full border-2",
-                  paymentMethod === 'mobile_money' ? "border-primary bg-primary" : "border-muted-foreground"
-                )} />
-                <svg className="h-5 w-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-                  <line x1="12" y1="18" x2="12" y2="18"/>
-                </svg>
-                <div>
-                  <p className="font-medium">Mobile Money</p>
-                  <p className="text-sm text-muted-foreground">Pay with MTN MoMo, Vodafone Cash, or AirtelTigo</p>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('bank_transfer')}
-                className={cn(
-                  "w-full flex items-center gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
-                  paymentMethod === 'bank_transfer' && "border-primary bg-primary/5"
-                )}
-              >
-                <div className={cn(
-                  "h-4 w-4 rounded-full border-2",
-                  paymentMethod === 'bank_transfer' ? "border-primary bg-primary" : "border-muted-foreground"
-                )} />
-                <svg className="h-5 w-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
-                </svg>
-                <div>
-                  <p className="font-medium">Bank Transfer</p>
-                  <p className="text-sm text-muted-foreground">Direct bank transfer</p>
-                </div>
-              </button>
-            </CardContent>
-          </Card>
-
-          {paymentMethod === 'mobile_money' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Mobile Money Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" placeholder="0XX XXX XXXX" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="network">Network</Label>
-                  <select id="network" className="w-full h-10 rounded-md border border-input bg-background px-3 py-2">
-                    <option value="mtn">MTN Mobile Money</option>
-                    <option value="vodafone">Vodafone Cash</option>
-                    <option value="airteltigo">AirtelTigo Money</option>
-                  </select>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Shield className="h-4 w-4" />
-            <span>Your payment is secured with 256-bit SSL encryption</span>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Payment Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="font-medium">{invoice.description}</p>
-                <p className="text-sm text-muted-foreground">Invoice: {invoice.id}</p>
-              </div>
-              <Separator />
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span>{formatCurrency(invoice.amount, invoice.currency)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Processing Fee</span>
-                  <span>{formatCurrency(0, invoice.currency)}</span>
-                </div>
-              </div>
-              <Separator />
-              <div className="flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span>{formatCurrency(invoice.amount, invoice.currency)}</span>
-              </div>
-              <Button 
-                className="w-full" 
-                size="lg" 
-                onClick={handlePayment}
-                disabled={isProcessing}
-              >
-                {isProcessing ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Pay {formatCurrency(invoice.amount, invoice.currency)}
-                  </>
-                )}
-              </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                Due by {new Date(invoice.dueDate).toLocaleDateString()}
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p className="flex items-start gap-2">
+                <Smartphone className="mt-0.5 h-4 w-4 shrink-0" /> Pay with MTN MoMo, Telecel Cash, AirtelTigo Money or a Visa/Mastercard card.
               </p>
+              <p className="flex items-start gap-2">
+                <Shield className="mt-0.5 h-4 w-4 shrink-0" /> We never see your card or wallet PIN. You&apos;ll come back here automatically when you&apos;re done.
+              </p>
+              <p>Prefer to pay by bank transfer? Reply to the invoice email and we&apos;ll send the details.</p>
             </CardContent>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="font-medium">{invoice.project?.name || invoice.invoiceNumber}</p>
+              {next && (
+                <p className="text-sm text-muted-foreground">
+                  {next.label || `Instalment ${next.number}`} of {invoice.installments.length}, due {day(next.dueDate)}
+                </p>
+              )}
+            </div>
+            <Separator />
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Invoice total</span>
+                <span>{money(invoice.total)}</span>
+              </div>
+              {Number(invoice.amountPaid) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Already paid</span>
+                  <span>− {money(invoice.amountPaid)}</span>
+                </div>
+              )}
+              {invoice.dueNow < balance - 0.009 && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Remaining later</span>
+                  <span>{money(balance - invoice.dueNow)}</span>
+                </div>
+              )}
+            </div>
+            <Separator />
+            <div className="flex justify-between text-lg font-bold">
+              <span>Pay now</span>
+              <span>{money(invoice.dueNow)}</span>
+            </div>
+            <Button className="w-full" size="lg" onClick={startPayment} disabled={starting}>
+              {starting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Pay {money(invoice.dueNow)}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
