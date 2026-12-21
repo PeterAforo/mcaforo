@@ -5,7 +5,7 @@ import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/db'
 import { requireCan } from '@/lib/admin-auth'
 import { applyPayment } from '@/lib/invoices/payments'
-import { notifyCompany } from '@/lib/client-notify/notify'
+import { sendPaymentReceipt } from '@/lib/invoices/receipts'
 import { round2, toDay } from '@/lib/invoices/schedule'
 
 const schema = z.object({
@@ -13,7 +13,8 @@ const schema = z.object({
   method: z.enum(['MOMO', 'BANK', 'CASH', 'CHEQUE', 'CARD', 'OTHER']),
   reference: z.string().trim().max(120).nullish(),
   paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
-  notifyClient: z.boolean().default(true),
+  /** Send the client a receipt on these channels right away (empty = don't). */
+  receiptChannels: z.array(z.enum(['email', 'sms', 'whatsapp'])).default([]),
 })
 
 const METHOD_LABEL: Record<string, string> = {
@@ -42,8 +43,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const paidAt = d.paidAt ? toDay(d.paidAt) : new Date()
     const txRef = `MAN-${Date.now()}-${randomBytes(3).toString('hex')}`
-    const updated = await prisma.$transaction(async (tx) => {
-      await tx.transaction.create({
+    const { updated, txId } = await prisma.$transaction(async (tx) => {
+      const created = await tx.transaction.create({
         data: {
           invoiceId: id,
           txRef,
@@ -54,24 +55,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           rawPayload: { manual: true, reference: d.reference ?? null, recordedBy: auth.session.id, paidAt: paidAt.toISOString() },
         },
       })
-      return applyPayment(id, d.amount, { paidAt, tx })
+      const inv = await applyPayment(id, d.amount, { paidAt, tx })
+      return { updated: inv, txId: created.id }
     })
 
-    if (d.notifyClient) {
-      const amount = `${invoice.currency === 'GHS' ? 'GH₵' : invoice.currency} ${d.amount.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-      const left = round2(Number(updated.total) - Number(updated.amountPaid))
-      await notifyCompany(invoice.companyId, {
-        key: `payment:${txRef}:email`,
-        subject: `Payment received – ${invoice.invoiceNumber}`,
-        only: ['email'], // SMS/WhatsApp receipts go out from the reminders job
-        html: (name) =>
-          `<p>Hi ${name},</p><p>Thank you. We've received <strong>${amount}</strong> for invoice <strong>${invoice.invoiceNumber}</strong>.</p>${
-            left > 0 ? `<p>Balance remaining: <strong>${invoice.currency} ${left.toFixed(2)}</strong>.</p>` : '<p>This invoice is now fully paid.</p>'
-          }`,
-      }).catch((e) => console.error('[invoices] receipt failed', e))
+    let receipt = null
+    if (d.receiptChannels.length) {
+      receipt = await sendPaymentReceipt(txId, d.receiptChannels).catch((e) => {
+        console.error('[invoices] receipt failed', e)
+        return null
+      })
     }
 
-    return NextResponse.json({ invoice: updated })
+    return NextResponse.json({ invoice: updated, transactionId: txId, receipt })
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: error.errors[0].message }, { status: 400 })
     console.error('Record payment error:', error)

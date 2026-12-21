@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Ban, Briefcase, CheckCircle, Loader2, Plus, Repeat, Send, Trash2, Wallet } from 'lucide-react'
+import { ArrowLeft, Ban, Briefcase, CheckCircle, Loader2, Mail, MessageCircle, MessageSquare, Plus, Receipt, Repeat, Send, Trash2, Wallet } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -95,6 +95,59 @@ const money = (n: number | string) =>
 const day = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 
+type Channels = { email: boolean; sms: boolean; whatsapp: boolean }
+const DEFAULT_CHANNELS: Channels = { email: true, sms: true, whatsapp: false }
+const chosen = (c: Channels) => (Object.keys(c) as (keyof Channels)[]).filter((k) => c[k])
+
+interface ReceiptResult {
+  sent: { email: string[]; sms: string[]; whatsapp: string[] }
+  skipped: string[]
+}
+
+function describeReceipt(r: ReceiptResult) {
+  const parts = [
+    r.sent.email.length ? `email to ${r.sent.email.join(', ')}` : '',
+    r.sent.sms.length ? `SMS to ${r.sent.sms.join(', ')}` : '',
+    r.sent.whatsapp.length ? `WhatsApp to ${r.sent.whatsapp.join(', ')}` : '',
+  ].filter(Boolean)
+  return {
+    ok: parts.length > 0,
+    title: parts.length ? 'Receipt sent' : 'Receipt not sent',
+    description: [parts.length ? `Sent by ${parts.join('; ')}.` : '', r.skipped.join(' ')].filter(Boolean).join(' '),
+  }
+}
+
+function ChannelPicker({ value, onChange }: { value: Channels; onChange: (c: Channels) => void }) {
+  const opts: { key: keyof Channels; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { key: 'email', label: 'Email', icon: Mail },
+    { key: 'sms', label: 'SMS', icon: MessageSquare },
+    { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  ]
+  return (
+    <div className="flex flex-wrap gap-2">
+      {opts.map((o) => {
+        const on = value[o.key]
+        const Icon = o.icon
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange({ ...value, [o.key]: !on })}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+              on ? 'border-gold bg-gold/10 text-foreground' : 'border-border text-muted-foreground hover:border-gold/50'
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            {o.label}
+            {on && <CheckCircle className="h-3.5 w-3.5 text-gold" />}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function InvoiceDetailPage() {
   const params = useParams()
   const router = useRouter()
@@ -103,8 +156,11 @@ export default function InvoiceDetailPage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<null | 'send' | 'cancel'>(null)
   const [payOpen, setPayOpen] = useState(false)
-  const [pay, setPay] = useState({ amount: 0, method: 'MOMO', reference: '', paidAt: '', notifyClient: true })
+  const [pay, setPay] = useState({ amount: 0, method: 'MOMO', reference: '', paidAt: '', receipt: DEFAULT_CHANNELS })
   const [paying, setPaying] = useState(false)
+  const [receiptFor, setReceiptFor] = useState<Txn | null>(null)
+  const [receiptChannels, setReceiptChannels] = useState<Channels>(DEFAULT_CHANNELS)
+  const [sendingReceipt, setSendingReceipt] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -155,7 +211,7 @@ export default function InvoiceDetailPage() {
 
   const openPay = (full = false) => {
     const suggested = full || !nextInst ? balance : r2(Number(nextInst.amount) - Number(nextInst.amountPaid))
-    setPay({ amount: suggested, method: 'MOMO', reference: '', paidAt: new Date().toLocaleDateString('en-CA'), notifyClient: true })
+    setPay({ amount: suggested, method: 'MOMO', reference: '', paidAt: new Date().toLocaleDateString('en-CA'), receipt: DEFAULT_CHANNELS })
     setPayOpen(true)
   }
 
@@ -166,17 +222,53 @@ export default function InvoiceDetailPage() {
       const res = await fetch(`/api/admin/invoices/${invoice.id}/payments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...pay, reference: pay.reference || null, paidAt: pay.paidAt || null }),
+        body: JSON.stringify({
+          amount: pay.amount,
+          method: pay.method,
+          reference: pay.reference || null,
+          paidAt: pay.paidAt || null,
+          receiptChannels: chosen(pay.receipt),
+        }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Failed to record payment')
-      toast({ title: `Payment of ${money(pay.amount)} recorded` })
+      const rec = data.receipt ? describeReceipt(data.receipt as ReceiptResult) : null
+      toast({
+        title: `Payment of ${money(pay.amount)} recorded`,
+        description: rec ? `${rec.title}. ${rec.description}` : 'No receipt sent. You can send one from Payments received.',
+      })
       setPayOpen(false)
       await load()
     } catch (e) {
       toast({ title: 'Could not record the payment', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     } finally {
       setPaying(false)
+    }
+  }
+
+  const openReceipt = (t: Txn) => {
+    setReceiptChannels(DEFAULT_CHANNELS)
+    setReceiptFor(t)
+  }
+
+  const sendReceipt = async () => {
+    if (!invoice || !receiptFor) return
+    setSendingReceipt(true)
+    try {
+      const res = await fetch(`/api/admin/invoices/${invoice.id}/payments/${receiptFor.id}/receipt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channels: chosen(receiptChannels) }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed to send the receipt')
+      const rec = describeReceipt(data as ReceiptResult)
+      toast({ title: rec.title, description: rec.description, variant: rec.ok ? undefined : 'destructive' })
+      if (rec.ok) setReceiptFor(null)
+    } catch (e) {
+      toast({ title: 'Could not send the receipt', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
+    } finally {
+      setSendingReceipt(false)
     }
   }
 
@@ -421,6 +513,7 @@ export default function InvoiceDetailPage() {
                       <TableHead>Method</TableHead>
                       <TableHead>Reference</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="w-[140px]"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -430,6 +523,11 @@ export default function InvoiceDetailPage() {
                         <TableCell>{t.paymentMethod || (t.rawPayload?.manual ? 'Manual' : 'Online')}</TableCell>
                         <TableCell className="text-muted-foreground">{t.rawPayload?.reference || t.txRef}</TableCell>
                         <TableCell className="text-right">{money(t.amount)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" onClick={() => openReceipt(t)}>
+                            <Receipt className="mr-1.5 h-4 w-4" /> Send receipt
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -557,9 +655,15 @@ export default function InvoiceDetailPage() {
                 <Input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} placeholder="MoMo / bank ref" />
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-              <span className="text-sm">Send the client a receipt</span>
-              <Switch checked={pay.notifyClient} onCheckedChange={(c) => setPay({ ...pay, notifyClient: c })} />
+            <div className="space-y-2 rounded-lg border border-border px-3 py-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Send the client a receipt</span>
+                <Switch
+                  checked={chosen(pay.receipt).length > 0}
+                  onCheckedChange={(c) => setPay({ ...pay, receipt: c ? DEFAULT_CHANNELS : { email: false, sms: false, whatsapp: false } })}
+                />
+              </div>
+              {chosen(pay.receipt).length > 0 && <ChannelPicker value={pay.receipt} onChange={(c) => setPay({ ...pay, receipt: c })} />}
             </div>
           </div>
           <DialogFooter>
@@ -568,6 +672,38 @@ export default function InvoiceDetailPage() {
             </Button>
             <Button onClick={recordPayment} disabled={paying || !(pay.amount > 0) || pay.amount > balance + 0.009}>
               {paying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record {money(pay.amount || 0)}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!receiptFor} onOpenChange={(o) => !o && setReceiptFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Send a receipt</DialogTitle>
+          </DialogHeader>
+          {receiptFor && (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                {money(receiptFor.amount)} received {day(receiptFor.rawPayload?.paidAt || receiptFor.createdAt)} for {invoice.invoiceNumber}, to{' '}
+                {invoice.company.name}.
+              </p>
+              <div className="space-y-2">
+                <Label className="text-xs">Send by</Label>
+                <ChannelPicker value={receiptChannels} onChange={setReceiptChannels} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Goes to the client&apos;s portal users (or the company&apos;s email and phone if it has none). WhatsApp only reaches people who
+                switched it on in their portal settings.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReceiptFor(null)}>
+              Cancel
+            </Button>
+            <Button onClick={sendReceipt} disabled={sendingReceipt || chosen(receiptChannels).length === 0}>
+              {sendingReceipt ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Send receipt
             </Button>
           </DialogFooter>
         </DialogContent>
